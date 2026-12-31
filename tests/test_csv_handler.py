@@ -28,7 +28,6 @@ class TestCsvHandler(unittest.TestCase):
 
     def test_create_nested_dict(self):
         """Tests create_nested_dict method"""
-
         key = "abc.def.ghi"
         value = "my_val"
         nested_dict = dict()
@@ -46,7 +45,6 @@ class TestCsvHandler(unittest.TestCase):
 
     def test_map_csv_row_to_job(self):
         """Tests map_csv_row_to_job method"""
-
         jobs = []
         with open(SAMPLE_FILE, newline="") as csvfile:
             reader = csv.DictReader(csvfile, skipinitialspace=True)
@@ -115,7 +113,6 @@ class TestCsvHandler(unittest.TestCase):
 
     def test_map_nested_csv_row_to_job(self):
         """Tests map_csv_row_to_job method with nested keys"""
-
         jobs = []
         with open(NESTED_SAMPLE_FILE, newline="") as csvfile:
             reader = csv.DictReader(csvfile, skipinitialspace=True)
@@ -152,7 +149,6 @@ class TestCsvHandler(unittest.TestCase):
 
     def test_map_legacy_csv_row_to_job(self):
         """Tests map_csv_row_to_job method"""
-
         jobs = []
         with open(LEGACY_FILE, newline="") as csvfile:
             reader = csv.DictReader(csvfile, skipinitialspace=True)
@@ -241,7 +237,6 @@ class TestCsvHandler(unittest.TestCase):
 
     def test_map_old_csv_row_to_job(self):
         """Tests map_csv_row_to_job method"""
-
         jobs = []
         with open(LEGACY_FILE_2, newline="") as csvfile:
             reader = csv.DictReader(csvfile, skipinitialspace=True)

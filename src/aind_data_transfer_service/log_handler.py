@@ -18,7 +18,8 @@ class EventType(str, Enum):
 
 def compute_label(upload_job: dict) -> str:
     """Hack to compute acquisition_name from raw user input. This can be
-    cleaned up in the next major release."""
+    cleaned up in the next major release.
+    """
     subject_id = upload_job.get("subject_id")
     acq_datetime = datetime.fromisoformat(upload_job.get("acq_datetime"))
     platform = upload_job.get("platform")

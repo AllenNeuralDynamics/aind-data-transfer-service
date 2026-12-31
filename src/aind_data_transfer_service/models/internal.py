@@ -75,7 +75,8 @@ class AirflowDagRunsRequestParameters(BaseModel):
 
 class AirflowTaskInstancesRequestParameters(BaseModel):
     """Model for parameters when requesting info from task_instances
-    endpoint"""
+    endpoint
+    """
 
     dag_id: str = Field(..., min_length=1)
     dag_run_id: str = Field(..., min_length=1)
@@ -120,7 +121,8 @@ class AirflowTaskInstance(BaseModel):
 
 class AirflowTaskInstancesResponse(BaseModel):
     """Data model for response when requesting info from task_instances
-    endpoint"""
+    endpoint
+    """
 
     task_instances: List[AirflowTaskInstance]
     total_entries: int
@@ -128,7 +130,8 @@ class AirflowTaskInstancesResponse(BaseModel):
 
 class AirflowTaskInstanceLogsRequestParameters(BaseModel):
     """Model for parameters when requesting info from task_instance_logs
-    endpoint"""
+    endpoint
+    """
 
     # excluded fields are used to build the url
     dag_id: str = Field(..., min_length=1, exclude=True)

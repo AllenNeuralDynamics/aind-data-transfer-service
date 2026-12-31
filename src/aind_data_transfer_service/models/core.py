@@ -32,6 +32,7 @@ def validation_context(context: Union[Dict[str, Any], None]) -> None:
     """
     Following guide in:
     https://docs.pydantic.dev/latest/concepts/validators/#validation-context
+
     Parameters
     ----------
     context : Union[Dict[str, Any], None]
@@ -242,7 +243,8 @@ class UploadJobConfigsV2(BaseSettings):
         cls, v: Dict[str, Union[Task, Dict[str, Task]]]
     ) -> Dict[str, Union[Task, Dict[str, Task]]]:
         """Validate that modality-specific tasks are keyed by valid
-        modality abbreviations."""
+        modality abbreviations.
+        """
         modality_tasks = [
             "modality_transformation_settings",
             "codeocean_pipeline_settings",
@@ -266,7 +268,8 @@ class UploadJobConfigsV2(BaseSettings):
 
 class SubmitJobRequestV2(BaseSettings):
     """Main request that will be sent to the backend. Bundles jobs into a list
-    and allows a user to add an email address to receive notifications."""
+    and allows a user to add an email address to receive notifications.
+    """
 
     # noinspection PyMissingConstructor
     def __init__(self, /, **data: Any) -> None:
@@ -317,7 +320,8 @@ class SubmitJobRequestV2(BaseSettings):
     def check_duplicate_upload_jobs(self, info: ValidationInfo):
         """Validate that there are no duplicate upload jobs. If a list of
         current jobs is provided in a context manager, jobs are also checked
-        against the list."""
+        against the list.
+        """
         jobs_map = dict()
         # check jobs with the same s3_prefix
         for job in self.upload_jobs:

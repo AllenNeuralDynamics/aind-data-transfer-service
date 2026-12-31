@@ -247,7 +247,8 @@ async def get_airflow_jobs(
     get_confs: bool,
 ) -> tuple[int, List[dict]]:
     """Get Airflow jobs using input query params. If get_confs is true,
-    only the job conf dictionaries are returned."""
+    only the job conf dictionaries are returned.
+    """
     logging.info("Fetching data from airflow server...")
 
     async def fetch_jobs(
@@ -313,7 +314,8 @@ async def get_airflow_jobs(
 
 async def validate_json_v2(request: Request):
     """Validate raw json against data transfer models. Returns validated
-    json or errors if request is invalid."""
+    json or errors if request is invalid.
+    """
     logging.info("Received request to validate json v2")
     content = await request.json()
     try:
@@ -453,7 +455,6 @@ async def submit_jobs_v2(request: Request):
 
 async def get_job_status_list(request: Request):
     """Get status of jobs using input query params."""
-
     try:
         params = AirflowDagRunsRequestParameters.from_query_params(request.query_params)
         params_dict = json.loads(params.model_dump_json(exclude_none=True))
@@ -674,7 +675,6 @@ async def job_params(request: Request):
 
 async def download_job_template(_: Request):
     """Get job template as xlsx filestream for download"""
-
     try:
         xl_io = JobUploadTemplate.create_excel_sheet_filestream()
         return StreamingResponse(

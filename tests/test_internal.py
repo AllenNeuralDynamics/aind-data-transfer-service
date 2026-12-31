@@ -3,16 +3,17 @@
 import json
 import os
 import unittest
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
+
+from pydantic import ValidationError
 
 from aind_data_transfer_service.models.internal import (
     AirflowDagRunsRequestParameters,
     AirflowDagRunsResponse,
     JobStatus,
 )
-from pydantic import ValidationError
 
 TEST_DIRECTORY = Path(os.path.dirname(os.path.realpath(__file__)))
 DAG_RUN_RESPONSE = TEST_DIRECTORY / "resources" / "airflow_dag_runs_response.json"
@@ -91,7 +92,6 @@ class TestAirflowDagRunsRequestParameters(unittest.TestCase):
 
     def test_execution_date_gte_default_cached(self):
         """Tests that a cached date from 3 weeks ago would fail validation."""
-
         old_cached_date = (datetime.now(timezone.utc) - timedelta(weeks=3)).isoformat()
 
         with self.assertRaises(ValidationError):

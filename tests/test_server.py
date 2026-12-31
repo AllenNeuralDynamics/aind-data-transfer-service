@@ -87,7 +87,8 @@ class TestServer:
         self, mock_post, client, list_dag_runs_response, caplog
     ):
         """Tests get_job_status_list gets paginated dagRuns from airflow using
-        default limit and offset."""
+        default limit and offset.
+        """
         mock_dag_runs_response = Response()
         mock_dag_runs_response.status_code = 200
         mock_dag_runs_response._content = json.dumps(list_dag_runs_response).encode("utf-8")
@@ -183,7 +184,8 @@ class TestServer:
         self, mock_post, client, list_dag_runs_response, caplog
     ):
         """Tests get_job_status_list gets paginated dagRuns from airflow using
-        query_params."""
+        query_params.
+        """
         mock_dag_runs_response = Response()
         mock_dag_runs_response.status_code = 200
         mock_dag_runs_response._content = json.dumps(list_dag_runs_response).encode("utf-8")
@@ -754,7 +756,8 @@ class TestServer:
         put_parameter_response,
     ):
         """Tests put_parameter sets values in aws param store when modality
-        is provided."""
+        is provided.
+        """
         task = "modality_transformation_settings"
         mock_user = {"name": "test_user", "email": "test_email"}
         mock_param_name = f"/param_prefix/v2/ecephys/tasks/{task}/ecephys"
@@ -790,7 +793,8 @@ class TestServer:
         caplog,
     ):
         """Tests put_parameter returns 401 Unauthorized error when user is
-        not signed in."""
+        not signed in.
+        """
         mock_session.get.return_value = None
         response = client.put(
             "/api/v2/parameters/job_types/ecephys/tasks/task1",
@@ -866,7 +870,6 @@ class TestServer:
 
     async def test_index(self, client, caplog):
         """Tests that form renders at startup as expected."""
-
         response = client.get("/")
         assert 0 == len(caplog.messages)
         assert response.status_code == 200
@@ -964,7 +967,6 @@ class TestServer:
 
     async def test_download_job_template(self, client, caplog):
         """Tests that job template downloads as xlsx file."""
-
         response = client.get("/api/job_upload_template")
         assert 0 == len(caplog.messages)
         expected_file_stream = JobUploadTemplate.create_excel_sheet_filestream()
@@ -982,7 +984,6 @@ class TestServer:
 
     async def test_job_params(self, client, caplog):
         """Tests that job params page renders at startup as expected."""
-
         response = client.get("/job_params")
         assert 0 == len(caplog.messages)
         assert response.status_code == 200
@@ -1019,7 +1020,8 @@ class TestServer:
         caplog,
     ):
         """Tests that the admin page redirects to login if user is not
-        authenticated."""
+        authenticated.
+        """
         expected_user = None
         mock_session.get.return_value = expected_user
         mock_redirect_response.return_value = JSONResponse(
@@ -1363,7 +1365,6 @@ class TestServer:
         example_configs_v2,
     ):
         """Tests submission when user posts standard pydantic json"""
-
         mock_get_project_names.return_value = ["Ephys Platform"]
         mock_get_job_types.return_value = ["ecephys"]
         mock_get_airflow_jobs.return_value = (0, list())
@@ -1398,7 +1399,6 @@ class TestServer:
         example_configs_v2,
     ):
         """Tests validate_json when json is valid."""
-
         mock_get_project_names.return_value = ["Ephys Platform"]
         mock_get_job_types.return_value = ["ecephys"]
         mock_get_airflow_jobs.return_value = (0, list())
@@ -1464,7 +1464,6 @@ class TestServer:
         example_configs_v2,
     ):
         """Tests validate_json_v2 when there is a duplicate job running."""
-
         mock_get_project_names.return_value = ["Ephys Platform"]
         mock_get_job_types.return_value = ["ecephys"]
         # assume a job is already running
@@ -1504,7 +1503,6 @@ class TestServer:
         caplog,
     ):
         """Tests validate_json when there is an unknown error."""
-
         mock_get_job_types.return_value = ["ecephys"]
         mock_get_project_names.return_value = ["Ephys Platform"]
         mock_get_airflow_jobs.return_value = (0, list())

@@ -57,7 +57,8 @@ class TestJobUploadTemplate(unittest.TestCase):
 
     def test_create_job_template(self):
         """Tests that xlsx job template is created with
-        correct contents and validators"""
+        correct contents and validators
+        """
         expected_lines = self.expected_lines
         self.assertEqual(expected_lines, self.template_lines)
         for validator in self.template_validators:

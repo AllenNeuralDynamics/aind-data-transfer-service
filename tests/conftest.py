@@ -1,12 +1,13 @@
 """Set up fixtures to be used across all test modules."""
 
 import json
+import logging
 import os
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any, Generator
 from unittest.mock import patch
-import logging
+
 import pytest
 from aind_data_schema_models.modalities import Modality
 from fastapi.testclient import TestClient
@@ -107,7 +108,6 @@ def example_configs_v2() -> UploadJobConfigsV2:
 @pytest.fixture(scope="session")
 def client() -> Generator[TestClient, Any, None]:
     """Creating a client for testing purposes."""
-
     # Import moved to be able to mock cache
     from aind_data_transfer_service.server import app
 

@@ -146,7 +146,8 @@ class TestUploadJobConfigsV2(unittest.TestCase):
 
     def test_job_type_validation_fail(self):
         """Test job_type is validated against list context provided and
-        fails validation."""
+        fails validation.
+        """
         base_configs = self.example_configs.model_dump(
             exclude={"job_type": True, "s3_bucket": True, "s3_prefix": True}
         )
@@ -174,7 +175,8 @@ class TestUploadJobConfigsV2(unittest.TestCase):
 
     def test_project_name_validation_fail(self):
         """Test project_name is validated against list context provided and
-        fails validation."""
+        fails validation.
+        """
         model = json.loads(self.example_configs.model_dump_json())
         with self.assertRaises(ValidationError) as err:
             with validation_context({"project_names": ["Other Platform"]}):
@@ -187,7 +189,8 @@ class TestUploadJobConfigsV2(unittest.TestCase):
 
     def test_project_name_optional(self):
         """Test project_name can be omitted, with or without a list of
-        project names in the validation context."""
+        project names in the validation context.
+        """
         model = json.loads(self.example_configs.model_dump_json())
         del model["project_name"]
         self.assertIsNone(UploadJobConfigsV2(**model).project_name)
@@ -391,7 +394,8 @@ class TestSubmitJobRequestV2(unittest.TestCase):
 
     def test_propagate_email_settings(self):
         """Tests that global email is propagated to jobs without email,
-        and email notification types are propagated to jobs without them."""
+        and email notification types are propagated to jobs without them.
+        """
         example_job_configs = self.example_upload_config.model_dump(
             exclude={"user_email", "email_notification_types"}, round_trip=True
         )
@@ -469,7 +473,8 @@ class TestSubmitJobRequestV2(unittest.TestCase):
 
     def test_check_duplicate_upload_jobs_same_prefix(self):
         """Tests that upload_jobs with same s3_prefix but different configs
-        are allowed"""
+        are allowed
+        """
         job_configs = self.example_upload_config.model_dump(mode="json", exclude={"tasks"})
         upload_jobs = list()
         for i in range(10):
