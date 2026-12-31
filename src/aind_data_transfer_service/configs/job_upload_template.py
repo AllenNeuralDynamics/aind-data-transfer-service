@@ -1,4 +1,4 @@
-"""Module to configure and create xlsx job upload template"""
+"""Module to configure and create xlsx job upload template."""
 
 import datetime
 from io import BytesIO
@@ -15,7 +15,7 @@ from aind_data_transfer_service.configs.platforms_v1 import Platform
 
 
 class JobUploadTemplate(BaseModel):
-    """Class to configure and create xlsx job upload template"""
+    """Class to configure and create xlsx job upload template."""
 
     FILE_NAME: ClassVar[str] = "job_upload_template.xlsx"
     _NUM_TEMPLATE_ROWS: ClassVar[int] = 20
@@ -72,6 +72,8 @@ class JobUploadTemplate(BaseModel):
     @classmethod
     def _get_validators(cls) -> List[Dict[str, Any]]:
         """
+        Get the validators for fields that require validation.
+
         Returns
         -------
         List[Dict[str, Any]]
@@ -103,7 +105,14 @@ class JobUploadTemplate(BaseModel):
 
     @classmethod
     def create_excel_sheet_filestream(cls) -> BytesIO:
-        """Create job template as xlsx filestream"""
+        """
+        Create job template as xlsx filestream.
+
+        Returns
+        -------
+        BytesIO
+          The xlsx workbook.
+        """
         xl_io = BytesIO()
         workbook = Workbook()
         workbook.iso_dates = True

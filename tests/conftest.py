@@ -1,12 +1,13 @@
 """Set up fixtures to be used across all test modules."""
 
 import json
+import logging
 import os
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any, Generator
 from unittest.mock import patch
-import logging
+
 import pytest
 from aind_data_schema_models.modalities import Modality
 from fastapi.testclient import TestClient
@@ -14,9 +15,7 @@ from fastapi.testclient import TestClient
 from aind_data_transfer_service.configs.platforms_v1 import Platform
 from aind_data_transfer_service.models.core import Task, UploadJobConfigsV2
 
-patch(
-    "fastapi_cache.decorator.cache", lambda *args, **kwargs: lambda f: f
-).start()
+patch("fastapi_cache.decorator.cache", lambda *args, **kwargs: lambda f: f).start()
 
 TEST_DIRECTORY = Path(os.path.dirname(os.path.realpath(__file__)))
 RESOURCES_DIR = TEST_DIRECTORY / "resources"
@@ -24,7 +23,13 @@ RESOURCES_DIR = TEST_DIRECTORY / "resources"
 
 @pytest.fixture()
 def list_dag_runs_response() -> dict:
-    """Raw response."""
+    """
+    Raw response.
+
+    Returns
+    -------
+    dict
+    """
     with open(RESOURCES_DIR / "airflow_dag_runs_response.json") as f:
         contents = json.load(f)
     return contents
@@ -32,7 +37,13 @@ def list_dag_runs_response() -> dict:
 
 @pytest.fixture()
 def get_dag_run_response() -> dict:
-    """Raw response."""
+    """
+    Raw response.
+
+    Returns
+    -------
+    dict
+    """
     with open(RESOURCES_DIR / "airflow_dag_run_response.json") as f:
         contents = json.load(f)
     return contents
@@ -40,7 +51,13 @@ def get_dag_run_response() -> dict:
 
 @pytest.fixture()
 def list_task_instances_response() -> dict:
-    """Raw response."""
+    """
+    Raw response.
+
+    Returns
+    -------
+    dict
+    """
     with open(RESOURCES_DIR / "airflow_task_instances_response.json") as f:
         contents = json.load(f)
     return contents
@@ -48,7 +65,13 @@ def list_task_instances_response() -> dict:
 
 @pytest.fixture()
 def describe_parameters_response() -> dict:
-    """Raw response."""
+    """
+    Raw response.
+
+    Returns
+    -------
+    dict
+    """
     with open(RESOURCES_DIR / "describe_parameters_response.json") as f:
         contents = json.load(f)
     return contents
@@ -56,7 +79,13 @@ def describe_parameters_response() -> dict:
 
 @pytest.fixture()
 def get_parameter_response() -> dict:
-    """Raw response."""
+    """
+    Raw response.
+
+    Returns
+    -------
+    dict
+    """
     with open(RESOURCES_DIR / "get_parameter_response.json") as f:
         contents = json.load(f)
     return contents
@@ -64,7 +93,13 @@ def get_parameter_response() -> dict:
 
 @pytest.fixture()
 def put_parameter_response() -> dict:
-    """Raw response."""
+    """
+    Raw response.
+
+    Returns
+    -------
+    dict
+    """
     with open(RESOURCES_DIR / "put_parameter_response.json") as f:
         contents = json.load(f)
     return contents
@@ -72,7 +107,13 @@ def put_parameter_response() -> dict:
 
 @pytest.fixture()
 def get_secrets_response() -> dict:
-    """Raw response."""
+    """
+    Raw response.
+
+    Returns
+    -------
+    dict
+    """
     with open(RESOURCES_DIR / "get_secrets_response.json") as f:
         contents = json.load(f)
     return contents
@@ -80,7 +121,13 @@ def get_secrets_response() -> dict:
 
 @pytest.fixture()
 def example_configs_v2() -> UploadJobConfigsV2:
-    """Raw model."""
+    """
+    Raw model.
+
+    Returns
+    -------
+    UploadJobConfigsV2
+    """
     job_type = "ecephys"
     project_name = "Ephys Platform"
     platform = Platform.ECEPHYS
@@ -108,8 +155,13 @@ def example_configs_v2() -> UploadJobConfigsV2:
 
 @pytest.fixture(scope="session")
 def client() -> Generator[TestClient, Any, None]:
-    """Creating a client for testing purposes."""
+    """
+    Create a client for testing purposes.
 
+    Yields
+    ------
+    TestClient
+    """
     # Import moved to be able to mock cache
     from aind_data_transfer_service.server import app
 

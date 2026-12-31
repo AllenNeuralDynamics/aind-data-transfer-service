@@ -1,1 +1,1 @@
-"""Package for models"""
+"""Package for models."""

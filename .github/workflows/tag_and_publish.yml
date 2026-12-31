@@ -1,0 +1,60 @@
+name: Tag and publish
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  update_badges:
+    uses: AllenNeuralDynamics/.github/.github/workflows/python_library_template_update_badges_v0_0_1.yml@main
+    with:
+
+      app-id: ${{ vars.SEMANTIC_RELEASE_BOT_APP_ID }}
+
+    secrets:
+
+      app-private-key: ${{ secrets.SEMANTIC_RELEASE_BOT_PRIVATE_KEY }}
+
+
+  tag:
+    needs: update_badges
+    uses: AllenNeuralDynamics/.github/.github/workflows/python_library_template_tag_v0_0_1.yml@main
+    with:
+
+      app-id: ${{ vars.SEMANTIC_RELEASE_BOT_APP_ID }}
+
+    secrets:
+
+      app-private-key: ${{ secrets.SEMANTIC_RELEASE_BOT_PRIVATE_KEY }}
+
+
+  publish-image:
+    needs: tag
+    uses: AllenNeuralDynamics/.github/.github/workflows/release-publish-docker-image.yml@main
+    with:
+      docker-tag: ${{ needs.tag.outputs.new_version }}
+    secrets:
+      repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+  publish:
+    needs: tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # IMPORTANT: this permission is mandatory for Trusted Publishing
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Pull latest changes
+        run: git pull origin main
+      - name: Set up Python 3.10
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.10'
+      - name: Build and validate package
+        run: |
+          uv build
+          uvx twine check dist/*
+      - name: Publish on PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+

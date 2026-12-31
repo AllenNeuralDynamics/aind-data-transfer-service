@@ -1,4 +1,4 @@
-"""Module to handle processing legacy csv files"""
+"""Module to handle processing legacy csv files."""
 
 import re
 from collections.abc import Mapping
@@ -11,14 +11,10 @@ from aind_data_schema_models.modalities import Modality
 from aind_data_transfer_service.configs.platforms_v1 import Platform
 from aind_data_transfer_service.models.core import Task, UploadJobConfigsV2
 
-DATETIME_PATTERN2 = re.compile(
-    r"^\d{1,2}/\d{1,2}/\d{4} \d{1,2}:\d{2}:\d{2} [APap][Mm]$"
-)
+DATETIME_PATTERN2 = re.compile(r"^\d{1,2}/\d{1,2}/\d{4} \d{1,2}:\d{2}:\d{2} [APap][Mm]$")
 
 
-def nested_update(
-    dict_to_update: Dict[str, Any], updates: Mapping
-) -> Dict[str, Any]:
+def nested_update(dict_to_update: Dict[str, Any], updates: Mapping) -> Dict[str, Any]:
     """
     Update a nested dictionary in-place.
 
@@ -41,10 +37,12 @@ def nested_update(
 
 
 def create_nested_dict(
-    dict_to_update: Dict[str, Any], key_string: str, value: Any
+    dict_to_update: Dict[str, Any],
+    key_string: str,
+    value: Any,  # noqa: ANN401 - any value from a csv cell
 ) -> None:
     """
-    Updates in-place a nested dictionary with a period delimited key and value.
+    Update a nested dictionary in place with a period delimited key and value.
 
     Parameters
     ----------
@@ -65,8 +63,10 @@ def create_nested_dict(
 
 def map_csv_row_to_job(row: dict) -> UploadJobConfigsV2:
     """
-    Maps csv row into a UploadJobConfigsV2 model. This attempts to be somewhat
-    backwards compatible with previous csv files.
+    Map a csv row into an UploadJobConfigsV2 model.
+
+    This attempts to be somewhat backwards compatible with previous csv files.
+
     Parameters
     ----------
     row : dict
@@ -90,11 +90,7 @@ def map_csv_row_to_job(row: dict) -> UploadJobConfigsV2:
         if clean_key.startswith("modality"):
             modality_parts = clean_key.split(".")
             modality_key = modality_parts[0]
-            sub_key = (
-                "modality"
-                if len(modality_parts) == 1
-                else ".".join(modality_parts[1:])
-            )
+            sub_key = "modality" if len(modality_parts) == 1 else ".".join(modality_parts[1:])
             modality_configs.setdefault(modality_key, dict())
             # Temp backwards compatibility check
             if sub_key == "source":
@@ -102,15 +98,11 @@ def map_csv_row_to_job(row: dict) -> UploadJobConfigsV2:
             if sub_key in ["process_capsule_id", "capsule_id", "pipeline_id"]:
                 if sub_key == "pipeline_id":
                     codeocean_pipeline_monitor_settings = {
-                        "pipeline_monitor_settings": {
-                            "run_params": {"pipeline_id": clean_val}
-                        }
+                        "pipeline_monitor_settings": {"run_params": {"pipeline_id": clean_val}}
                     }
                 else:
                     codeocean_pipeline_monitor_settings = {
-                        "pipeline_monitor_settings": {
-                            "run_params": {"capsule_id": clean_val}
-                        }
+                        "pipeline_monitor_settings": {"run_params": {"capsule_id": clean_val}}
                     }
                 codeocean_tasks[modality_key] = Task(
                     skip_task=False,
@@ -123,9 +115,7 @@ def map_csv_row_to_job(row: dict) -> UploadJobConfigsV2:
                     key_string=sub_key,
                     value=clean_val,
                 )
-                current_dict = deepcopy(
-                    modality_configs.get(modality_key, dict())
-                )
+                current_dict = deepcopy(modality_configs.get(modality_key, dict()))
                 nested_update(current_dict, nested_val)
                 modality_configs[modality_key] = current_dict
         elif clean_key == "force_cloud_sync" and clean_val.upper() in [
@@ -161,28 +151,20 @@ def map_csv_row_to_job(row: dict) -> UploadJobConfigsV2:
         "copy_derivatives_folder": derivatives_task,
         "check_s3_folder_exists": check_s3_folder_exists_task,
         "modality_transformation_settings": modality_tasks,
-        "codeocean_pipeline_settings": (
-            None if codeocean_tasks == dict() else codeocean_tasks
-        ),
+        "codeocean_pipeline_settings": (None if codeocean_tasks == dict() else codeocean_tasks),
     }
     platform = (
         None
         if job_configs.get("platform") is None
         else Platform.from_abbreviation(job_configs["platform"])
     )
-    job_configs.update(
-        {
-            "platform": platform,
-            "modalities": [
-                Modality.from_abbreviation(m) for m in modality_tasks.keys()
-            ],
-            "tasks": {k: v for k, v in tasks.items() if v is not None},
-        }
-    )
+    job_configs.update({
+        "platform": platform,
+        "modalities": [Modality.from_abbreviation(m) for m in modality_tasks.keys()],
+        "tasks": {k: v for k, v in tasks.items() if v is not None},
+    })
     acq_dt = job_configs.get("acq_datetime")
     if acq_dt is not None and re.match(DATETIME_PATTERN2, acq_dt):
-        job_configs["acq_datetime"] = datetime.strptime(
-            acq_dt, "%m/%d/%Y %I:%M:%S %p"
-        )
+        job_configs["acq_datetime"] = datetime.strptime(acq_dt, "%m/%d/%Y %I:%M:%S %p")
 
     return UploadJobConfigsV2(**job_configs)

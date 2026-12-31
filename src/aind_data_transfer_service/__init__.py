@@ -1,24 +1,25 @@
-"""Package for data transfer service api"""
+"""Package for data transfer service api."""
 
 import logging.config
 import os
 from datetime import datetime, timezone
+from importlib.metadata import version
 from logging import LogRecord
 
 import yaml
 from pythonjsonlogger import json as log_json
 
-__version__ = "2.3.0"
+__version__ = version("aind-data-transfer-service")
 
 
 # We want to standardize the timestamp format to UTC and ISO-8601, which
 # requires a custom formatter and can't be done through configuration only.
 class CustomJsonFormatter(log_json.JsonFormatter):
-    """Custom class to format log timestamps as ISO-8601 UTC"""
+    """Custom class to format log timestamps as ISO-8601 UTC."""
 
-    def formatTime(self, record: LogRecord, datefmt=None) -> str:
+    def formatTime(self, record: LogRecord, datefmt: str | None = None) -> str:
         """
-        Format timestamp as ISO-8601 UTC
+        Format timestamp as ISO-8601 UTC.
 
         Parameters
         ----------

@@ -1,81 +1,66 @@
-"""Tests methods in models module"""
+"""Tests methods in models module."""
 
 import json
 import os
 import unittest
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
+
+from pydantic import ValidationError
+from starlette.datastructures import QueryParams
 
 from aind_data_transfer_service.models.internal import (
     AirflowDagRunsRequestParameters,
     AirflowDagRunsResponse,
     JobStatus,
 )
-from pydantic import ValidationError
 
 TEST_DIRECTORY = Path(os.path.dirname(os.path.realpath(__file__)))
-DAG_RUN_RESPONSE = (
-    TEST_DIRECTORY / "resources" / "airflow_dag_runs_response.json"
-)
+DAG_RUN_RESPONSE = TEST_DIRECTORY / "resources" / "airflow_dag_runs_response.json"
 
 
 class TestJobStatus(unittest.TestCase):
-    """Tests JobStatus class"""
+    """Tests JobStatus class."""
 
     @classmethod
     def setUpClass(cls) -> None:
-        """Read json files"""
+        """Read json files."""
         with open(DAG_RUN_RESPONSE, "r") as f:
             dag_run_response = json.load(f)
 
         cls.dag_run_response = dag_run_response
 
-    def test_from_airflow_dag_run(self):
-        """Tests from_airflow_dag_run method"""
-        dag_response = AirflowDagRunsResponse.model_validate_json(
-            json.dumps(self.dag_run_response)
-        )
+    def test_from_airflow_dag_run(self) -> None:
+        """Tests from_airflow_dag_run method."""
+        dag_response = AirflowDagRunsResponse.model_validate_json(json.dumps(self.dag_run_response))
         job_status_0 = JobStatus.from_airflow_dag_run(dag_response.dag_runs[0])
-        self.assertEqual(
-            "manual__2024-05-18T22:08:52.286765+00:00", job_status_0.job_id
-        )
+        self.assertEqual("manual__2024-05-18T22:08:52.286765+00:00", job_status_0.job_id)
 
-    def test_jinja_dict(self):
-        """Tests jinja_dict property"""
-        dag_response = AirflowDagRunsResponse.model_validate_json(
-            json.dumps(self.dag_run_response)
-        )
+    def test_jinja_dict(self) -> None:
+        """Tests jinja_dict property."""
+        dag_response = AirflowDagRunsResponse.model_validate_json(json.dumps(self.dag_run_response))
         job_status_0 = JobStatus.from_airflow_dag_run(dag_response.dag_runs[4])
         jinja_dict = job_status_0.jinja_dict
         expected_output = {
             "dag_id": "transform_and_upload",
-            "end_time": datetime(
-                2024, 5, 18, 23, 51, 17, 716003, tzinfo=timezone.utc
-            ),
+            "end_time": datetime(2024, 5, 18, 23, 51, 17, 716003, tzinfo=timezone.utc),
             "job_id": "manual__2024-05-18T23:43:19.184853+00:00",
             "job_state": "failed",
             "name": "ecephys_655019_2000-10-10_01-00-24",
             "job_type": "",
-            "start_time": datetime(
-                2024, 5, 18, 23, 43, 19, 428659, tzinfo=timezone.utc
-            ),
-            "submit_time": datetime(
-                2024, 5, 18, 23, 43, 19, 184853, tzinfo=timezone.utc
-            ),
+            "start_time": datetime(2024, 5, 18, 23, 43, 19, 428659, tzinfo=timezone.utc),
+            "submit_time": datetime(2024, 5, 18, 23, 43, 19, 184853, tzinfo=timezone.utc),
         }
 
         self.assertEqual(expected_output, jinja_dict)
 
 
 class TestAirflowDagRunsRequestParameters(unittest.TestCase):
-    """Tests AirflowDagRunsRequestParameters class"""
+    """Tests AirflowDagRunsRequestParameters class."""
 
-    def test_execution_date_gte_recalculated_per_instance(self):
-        """
-        Tests that execution_date_gte uses default_factory,
-        not a static default.
-        """
+    def test_execution_date_gte_recalculated_per_instance(self) -> None:
+        """Tests that execution_date_gte uses default_factory, not a static default."""
         time1 = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
         time2 = datetime(2026, 1, 2, 12, 0, 0, tzinfo=timezone.utc)
 
@@ -103,15 +88,19 @@ class TestAirflowDagRunsRequestParameters(unittest.TestCase):
             "default_factory.",
         )
 
-    def test_execution_date_gte_default_cached(self):
+    def test_execution_date_gte_default_cached(self) -> None:
         """Tests that a cached date from 3 weeks ago would fail validation."""
-
-        old_cached_date = (
-            datetime.now(timezone.utc) - timedelta(weeks=3)
-        ).isoformat()
+        old_cached_date = (datetime.now(timezone.utc) - timedelta(weeks=3)).isoformat()
 
         with self.assertRaises(ValidationError):
             AirflowDagRunsRequestParameters(execution_date_gte=old_cached_date)
+
+    def test_from_query_params_with_states(self) -> None:
+        """Tests that the states query param is parsed from a list literal."""
+        query_params = QueryParams({"states": "['running', 'queued']", "page_limit": "10"})
+        params = AirflowDagRunsRequestParameters.from_query_params(query_params)
+        self.assertEqual(["running", "queued"], params.states)
+        self.assertEqual(10, params.page_limit)
 
 
 if __name__ == "__main__":

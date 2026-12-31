@@ -1,13 +1,13 @@
-"""Platforms. We can remove this once aind-data-schema is adopted 100%"""
+"""Platforms. We can remove this once aind-data-schema is adopted 100%."""
 
-from typing import Literal, Union
+from typing import Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field
 from typing_extensions import Annotated
 
 
 class _PlatformModel(BaseModel):
-    """Base model for platform"""
+    """Base model for platform."""
 
     model_config = ConfigDict(frozen=True)
     name: str
@@ -15,37 +15,35 @@ class _PlatformModel(BaseModel):
 
 
 class _Behavior(_PlatformModel):
-    """Model behavior"""
+    """Model behavior."""
 
     name: Literal["Behavior platform"] = "Behavior platform"
     abbreviation: Literal["behavior"] = "behavior"
 
 
 class _Confocal(_PlatformModel):
-    """Model confocal"""
+    """Model confocal."""
 
-    name: Literal["Confocal microscopy platform"] = (
-        "Confocal microscopy platform"
-    )
+    name: Literal["Confocal microscopy platform"] = "Confocal microscopy platform"
     abbreviation: Literal["confocal"] = "confocal"
 
 
 class _Ecephys(_PlatformModel):
-    """Model ecephys"""
+    """Model ecephys."""
 
     name: Literal["Electrophysiology platform"] = "Electrophysiology platform"
     abbreviation: Literal["ecephys"] = "ecephys"
 
 
 class _Exaspim(_PlatformModel):
-    """Model exaSPIM"""
+    """Model exaSPIM."""
 
     name: Literal["ExaSPIM platform"] = "ExaSPIM platform"
     abbreviation: Literal["exaSPIM"] = "exaSPIM"
 
 
 class _Fip(_PlatformModel):
-    """Model FIP"""
+    """Model FIP."""
 
     name: Literal["Frame-projected independent-fiber photometry platform"] = (
         "Frame-projected independent-fiber photometry platform"
@@ -54,16 +52,14 @@ class _Fip(_PlatformModel):
 
 
 class _Hcr(_PlatformModel):
-    """Model HCR"""
+    """Model HCR."""
 
-    name: Literal["Hybridization chain reaction platform"] = (
-        "Hybridization chain reaction platform"
-    )
+    name: Literal["Hybridization chain reaction platform"] = "Hybridization chain reaction platform"
     abbreviation: Literal["HCR"] = "HCR"
 
 
 class _Hsfp(_PlatformModel):
-    """Model HSFP"""
+    """Model HSFP."""
 
     name: Literal["Hyperspectral fiber photometry platform"] = (
         "Hyperspectral fiber photometry platform"
@@ -72,46 +68,42 @@ class _Hsfp(_PlatformModel):
 
 
 class _Isi(_PlatformModel):
-    """Model ISI"""
+    """Model ISI."""
 
-    name: Literal["Intrinsic signal imaging platform"] = (
-        "Intrinsic signal imaging platform"
-    )
+    name: Literal["Intrinsic signal imaging platform"] = "Intrinsic signal imaging platform"
     abbreviation: Literal["ISI"] = "ISI"
 
 
 class _Merfish(_PlatformModel):
-    """Model MERFISH"""
+    """Model MERFISH."""
 
     name: Literal["MERFISH platform"] = "MERFISH platform"
     abbreviation: Literal["MERFISH"] = "MERFISH"
 
 
 class _Mri(_PlatformModel):
-    """Model MRI"""
+    """Model MRI."""
 
-    name: Literal["Magnetic resonance imaging platform"] = (
-        "Magnetic resonance imaging platform"
-    )
+    name: Literal["Magnetic resonance imaging platform"] = "Magnetic resonance imaging platform"
     abbreviation: Literal["MRI"] = "MRI"
 
 
 class _Mesospim(_PlatformModel):
-    """Model mesoSPIM"""
+    """Model mesoSPIM."""
 
     name: Literal["MesoSPIM platform"] = "MesoSPIM platform"
     abbreviation: Literal["mesoSPIM"] = "mesoSPIM"
 
 
 class _Motor_Observatory(_PlatformModel):
-    """Model motor-observatory"""
+    """Model motor-observatory."""
 
     name: Literal["Motor observatory platform"] = "Motor observatory platform"
     abbreviation: Literal["motor-observatory"] = "motor-observatory"
 
 
 class _Multiplane_Ophys(_PlatformModel):
-    """Model multiplane-ophys"""
+    """Model multiplane-ophys."""
 
     name: Literal["Multiplane optical physiology platform"] = (
         "Multiplane optical physiology platform"
@@ -120,14 +112,14 @@ class _Multiplane_Ophys(_PlatformModel):
 
 
 class _Slap2(_PlatformModel):
-    """Model SLAP2"""
+    """Model SLAP2."""
 
     name: Literal["SLAP2 platform"] = "SLAP2 platform"
     abbreviation: Literal["SLAP2"] = "SLAP2"
 
 
 class _Single_Plane_Ophys(_PlatformModel):
-    """Model single-plane-ophys"""
+    """Model single-plane-ophys."""
 
     name: Literal["Single-plane optical physiology platform"] = (
         "Single-plane optical physiology platform"
@@ -136,14 +128,14 @@ class _Single_Plane_Ophys(_PlatformModel):
 
 
 class _Smartspim(_PlatformModel):
-    """Model SmartSPIM"""
+    """Model SmartSPIM."""
 
     name: Literal["SmartSPIM platform"] = "SmartSPIM platform"
     abbreviation: Literal["SmartSPIM"] = "SmartSPIM"
 
 
 class Platform:
-    """Platforms"""
+    """Platforms."""
 
     BEHAVIOR = _Behavior()
     CONFOCAL = _Confocal()
@@ -172,6 +164,17 @@ class Platform:
     abbreviation_map = {m().abbreviation: m() for m in ALL}
 
     @classmethod
-    def from_abbreviation(cls, abbreviation: str):
-        """Get platform from abbreviation"""
+    def from_abbreviation(cls, abbreviation: str) -> Optional[_PlatformModel]:
+        """
+        Get platform from abbreviation.
+
+        Parameters
+        ----------
+        abbreviation : str
+
+        Returns
+        -------
+        Optional[_PlatformModel]
+          The platform, or None if the abbreviation isn't found.
+        """
         return cls.abbreviation_map.get(abbreviation, None)

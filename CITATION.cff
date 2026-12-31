@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+authors:
+- given-names: "Allen Institute for Neural Dynamics"
+title: "aind-data-transfer-service"
+version: "v2.3.0"
+date-released: 2026-11-18
+url: "https://github.com/AllenNeuralDynamics/aind-data-transfer-service"
