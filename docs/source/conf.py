@@ -19,7 +19,7 @@ current_year = date.today().year
 project = Path(dirname(dirname(dirname(abspath(__file__))))).name
 copyright = f"{current_year}, Allen Institute for Neural Dynamics"
 author = "Allen Institute for Neural Dynamics"
-release = get_version("aind-data-transfer-service")
+release = get_version("aind-data-transfer-service-server")
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration

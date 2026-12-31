@@ -9,8 +9,8 @@ from unittest.mock import MagicMock
 from aind_data_schema_models.modalities import Modality
 from pydantic import ValidationError
 
-from aind_data_transfer_service.configs.platforms_v1 import Platform
-from aind_data_transfer_service.models.core import (
+from aind_data_transfer_service_server.configs.platforms_v1 import Platform
+from aind_data_transfer_service_server.models.core import (
     SubmitJobRequestV2,
     Task,
     UploadJobConfigsV2,

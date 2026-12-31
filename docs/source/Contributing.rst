@@ -37,7 +37,7 @@ and `Release Cycles <#release-cycles>`__ for more details.
 Running a local server
 ~~~~~~~~~~~~~~~~~~~~~~
 
-From the root directory, run:
+From the ``aind-data-transfer-service-server`` directory, run:
 
 .. code:: bash
 
@@ -46,6 +46,7 @@ From the root directory, run:
 to install the relevant code for development. This installs the server
 extra and the ``dev`` dependency group. Prefix commands with ``uv run``
 (for example, ``uv run uvicorn ...``) to use the project environment.
+The commands below are run from the same directory.
 
 We are working on setting up a local dev server to mock airflow responses.
 In the meantime, it’s assumed that you are able to connect to our
@@ -75,7 +76,7 @@ To run uvicorn locally:
    export AWS_DEFAULT_REGION='us-west-2'
    export AIND_AIRFLOW_PARAM_PREFIX='/aind/dev/airflow/variables/job_types'
    export AIND_SSO_SECRET_NAME='/aind/dev/data_transfer_service/sso/secrets'
-   uvicorn aind_data_transfer_service.server:app --host 0.0.0.0 --port 5000 --reload
+   uvicorn aind_data_transfer_service_server.server:app --host 0.0.0.0 --port 5000 --reload
 
 You can now access aind-data-transfer-service at
 ``http://localhost:5000``.
@@ -231,8 +232,8 @@ Pre-release checklist
    .. code:: bash
 
       uv sync --group docs
-      uv run sphinx-apidoc -o docs/source/ src
-      uv run sphinx-build -b html docs/source/ docs/build/html
+      uv run sphinx-apidoc -o ../docs/source/ src
+      uv run sphinx-build -b html ../docs/source/ ../docs/build/html
 
 -  ☐ Update and build UML diagrams
 

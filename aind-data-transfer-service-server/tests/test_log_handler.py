@@ -5,9 +5,9 @@ import unittest
 from logging import LogRecord
 from unittest.mock import MagicMock, mock_open, patch
 
-import aind_data_transfer_service
-from aind_data_transfer_service import CustomJsonFormatter
-from aind_data_transfer_service.log_handler import (
+import aind_data_transfer_service_server
+from aind_data_transfer_service_server import CustomJsonFormatter
+from aind_data_transfer_service_server.log_handler import (
     EventType,
     log_submit_job_request,
 )
@@ -71,7 +71,7 @@ class TestCustomJsonFormatter(unittest.TestCase):
         """
         mock_isfile.return_value = True
         mock_file.return_value.__enter__.return_value.read.return_value = example_yaml
-        importlib.reload(aind_data_transfer_service)
+        importlib.reload(aind_data_transfer_service_server)
         mock_logging_config.assert_called_once_with({
             "key": "value",
             "list_items": ["item1", "item2"],

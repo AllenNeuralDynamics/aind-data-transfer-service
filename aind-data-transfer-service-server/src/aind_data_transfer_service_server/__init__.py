@@ -9,7 +9,7 @@ from logging import LogRecord
 import yaml
 from pythonjsonlogger import json as log_json
 
-__version__ = version("aind-data-transfer-service")
+__version__ = version("aind-data-transfer-service-server")
 
 
 # We want to standardize the timestamp format to UTC and ISO-8601, which

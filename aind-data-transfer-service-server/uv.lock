@@ -50,7 +50,7 @@ wheels = [
 ]
 
 [[package]]
-name = "aind-data-transfer-service"
+name = "aind-data-transfer-service-server"
 version = "2.3.0"
 source = { editable = "." }
 dependencies = [
@@ -87,7 +87,7 @@ server = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "aind-data-transfer-service", extra = ["server"] },
+    { name = "aind-data-transfer-service-server", extra = ["server"] },
     { name = "interrogate" },
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
@@ -132,7 +132,7 @@ provides-extras = ["server"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "aind-data-transfer-service", extras = ["server"] },
+    { name = "aind-data-transfer-service-server", extras = ["server"] },
     { name = "interrogate", specifier = ">=1.7.0,<2.0.0" },
     { name = "pytest-asyncio" },
     { name = "pytest-cov", specifier = ">=7.1.0,<8.0.0" },

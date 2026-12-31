@@ -32,23 +32,23 @@ from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import RedirectResponse
 from starlette.routing import Route
 
-from aind_data_transfer_service import (
+from aind_data_transfer_service_server import (
     __version__ as aind_data_transfer_service_version,
 )
-from aind_data_transfer_service import __version__ as service_version
-from aind_data_transfer_service.configs.csv_handler import map_csv_row_to_job
-from aind_data_transfer_service.configs.job_upload_template import (
+from aind_data_transfer_service_server import __version__ as service_version
+from aind_data_transfer_service_server.configs.csv_handler import map_csv_row_to_job
+from aind_data_transfer_service_server.configs.job_upload_template import (
     JobUploadTemplate,
 )
-from aind_data_transfer_service.log_handler import (
+from aind_data_transfer_service_server.log_handler import (
     EventType,
     log_submit_job_request,
 )
-from aind_data_transfer_service.models.core import (
+from aind_data_transfer_service_server.models.core import (
     SubmitJobRequestV2,
     validation_context,
 )
-from aind_data_transfer_service.models.internal import (
+from aind_data_transfer_service_server.models.internal import (
     AirflowDagRunsRequestParameters,
     AirflowDagRunsResponse,
     AirflowTaskInstanceLogsRequestParameters,
