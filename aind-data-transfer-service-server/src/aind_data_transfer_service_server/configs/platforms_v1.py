@@ -14,35 +14,35 @@ class _PlatformModel(BaseModel):
     abbreviation: str
 
 
-class _Behavior(_PlatformModel):
+class _BehaviorPlatform(_PlatformModel):
     """Model behavior."""
 
     name: Literal["Behavior platform"] = "Behavior platform"
     abbreviation: Literal["behavior"] = "behavior"
 
 
-class _Confocal(_PlatformModel):
+class _ConfocalPlatform(_PlatformModel):
     """Model confocal."""
 
     name: Literal["Confocal microscopy platform"] = "Confocal microscopy platform"
     abbreviation: Literal["confocal"] = "confocal"
 
 
-class _Ecephys(_PlatformModel):
+class _EcephysPlatform(_PlatformModel):
     """Model ecephys."""
 
     name: Literal["Electrophysiology platform"] = "Electrophysiology platform"
     abbreviation: Literal["ecephys"] = "ecephys"
 
 
-class _Exaspim(_PlatformModel):
+class _ExaspimPlatform(_PlatformModel):
     """Model exaSPIM."""
 
     name: Literal["ExaSPIM platform"] = "ExaSPIM platform"
     abbreviation: Literal["exaSPIM"] = "exaSPIM"
 
 
-class _Fip(_PlatformModel):
+class _FipPlatform(_PlatformModel):
     """Model FIP."""
 
     name: Literal["Frame-projected independent-fiber photometry platform"] = (
@@ -51,14 +51,14 @@ class _Fip(_PlatformModel):
     abbreviation: Literal["FIP"] = "FIP"
 
 
-class _Hcr(_PlatformModel):
+class _HcrPlatform(_PlatformModel):
     """Model HCR."""
 
     name: Literal["Hybridization chain reaction platform"] = "Hybridization chain reaction platform"
     abbreviation: Literal["HCR"] = "HCR"
 
 
-class _Hsfp(_PlatformModel):
+class _HsfpPlatform(_PlatformModel):
     """Model HSFP."""
 
     name: Literal["Hyperspectral fiber photometry platform"] = (
@@ -67,42 +67,42 @@ class _Hsfp(_PlatformModel):
     abbreviation: Literal["HSFP"] = "HSFP"
 
 
-class _Isi(_PlatformModel):
+class _IsiPlatform(_PlatformModel):
     """Model ISI."""
 
     name: Literal["Intrinsic signal imaging platform"] = "Intrinsic signal imaging platform"
     abbreviation: Literal["ISI"] = "ISI"
 
 
-class _Merfish(_PlatformModel):
+class _MerfishPlatform(_PlatformModel):
     """Model MERFISH."""
 
     name: Literal["MERFISH platform"] = "MERFISH platform"
     abbreviation: Literal["MERFISH"] = "MERFISH"
 
 
-class _Mri(_PlatformModel):
+class _MriPlatform(_PlatformModel):
     """Model MRI."""
 
     name: Literal["Magnetic resonance imaging platform"] = "Magnetic resonance imaging platform"
     abbreviation: Literal["MRI"] = "MRI"
 
 
-class _Mesospim(_PlatformModel):
+class _MesospimPlatform(_PlatformModel):
     """Model mesoSPIM."""
 
     name: Literal["MesoSPIM platform"] = "MesoSPIM platform"
     abbreviation: Literal["mesoSPIM"] = "mesoSPIM"
 
 
-class _Motor_Observatory(_PlatformModel):
+class _Motor_ObservatoryPlatform(_PlatformModel):
     """Model motor-observatory."""
 
     name: Literal["Motor observatory platform"] = "Motor observatory platform"
     abbreviation: Literal["motor-observatory"] = "motor-observatory"
 
 
-class _Multiplane_Ophys(_PlatformModel):
+class _Multiplane_OphysPlatform(_PlatformModel):
     """Model multiplane-ophys."""
 
     name: Literal["Multiplane optical physiology platform"] = (
@@ -111,14 +111,14 @@ class _Multiplane_Ophys(_PlatformModel):
     abbreviation: Literal["multiplane-ophys"] = "multiplane-ophys"
 
 
-class _Slap2(_PlatformModel):
+class _Slap2Platform(_PlatformModel):
     """Model SLAP2."""
 
     name: Literal["SLAP2 platform"] = "SLAP2 platform"
     abbreviation: Literal["SLAP2"] = "SLAP2"
 
 
-class _Single_Plane_Ophys(_PlatformModel):
+class _Single_Plane_OphysPlatform(_PlatformModel):
     """Model single-plane-ophys."""
 
     name: Literal["Single-plane optical physiology platform"] = (
@@ -127,7 +127,7 @@ class _Single_Plane_Ophys(_PlatformModel):
     abbreviation: Literal["single-plane-ophys"] = "single-plane-ophys"
 
 
-class _Smartspim(_PlatformModel):
+class _SmartspimPlatform(_PlatformModel):
     """Model SmartSPIM."""
 
     name: Literal["SmartSPIM platform"] = "SmartSPIM platform"
@@ -137,22 +137,22 @@ class _Smartspim(_PlatformModel):
 class Platform:
     """Platforms."""
 
-    BEHAVIOR = _Behavior()
-    CONFOCAL = _Confocal()
-    ECEPHYS = _Ecephys()
-    EXASPIM = _Exaspim()
-    FIP = _Fip()
-    HCR = _Hcr()
-    HSFP = _Hsfp()
-    ISI = _Isi()
-    MERFISH = _Merfish()
-    MRI = _Mri()
-    MESOSPIM = _Mesospim()
-    MOTOR_OBSERVATORY = _Motor_Observatory()
-    MULTIPLANE_OPHYS = _Multiplane_Ophys()
-    SLAP2 = _Slap2()
-    SINGLE_PLANE_OPHYS = _Single_Plane_Ophys()
-    SMARTSPIM = _Smartspim()
+    BEHAVIOR = _BehaviorPlatform()
+    CONFOCAL = _ConfocalPlatform()
+    ECEPHYS = _EcephysPlatform()
+    EXASPIM = _ExaspimPlatform()
+    FIP = _FipPlatform()
+    HCR = _HcrPlatform()
+    HSFP = _HsfpPlatform()
+    ISI = _IsiPlatform()
+    MERFISH = _MerfishPlatform()
+    MRI = _MriPlatform()
+    MESOSPIM = _MesospimPlatform()
+    MOTOR_OBSERVATORY = _Motor_ObservatoryPlatform()
+    MULTIPLANE_OPHYS = _Multiplane_OphysPlatform()
+    SLAP2 = _Slap2Platform()
+    SINGLE_PLANE_OPHYS = _Single_Plane_OphysPlatform()
+    SMARTSPIM = _SmartspimPlatform()
 
     ALL = tuple(_PlatformModel.__subclasses__())
 
