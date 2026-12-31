@@ -14,8 +14,9 @@ from typing import List, Optional
 import boto3
 from authlib.integrations.starlette_client import OAuth
 from botocore.exceptions import ClientError
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from fastapi_cache import FastAPICache
@@ -25,7 +26,7 @@ from fastapi_cache.decorator import cache
 from httpx import AsyncClient, Timeout
 from mypy_boto3_ssm.type_defs import PutParameterResultTypeDef
 from openpyxl import load_workbook
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from redis.asyncio import from_url  # noqa
 from starlette.config import Config
 from starlette.middleware.sessions import SessionMiddleware
@@ -44,6 +45,19 @@ from aind_data_transfer_service_server.log_handler import (
     EventType,
     log_submit_job_request,
 )
+from aind_data_transfer_service_server.models.api import (
+    CancelJobRequest,
+    CancelJobResponse,
+    ErrorResponse,
+    JobStatusListResponse,
+    JobTasksListResponse,
+    ParameterListResponse,
+    ParameterResponse,
+    SubmitJobsResponse,
+    TaskLogsResponse,
+    ValidateCsvResponse,
+    ValidateJsonResponse,
+)
 from aind_data_transfer_service_server.models.core import (
     SubmitJobRequestV2,
     validation_context,
@@ -58,6 +72,8 @@ from aind_data_transfer_service_server.models.internal import (
     JobStatus,
     JobTasks,
 )
+
+_XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 template_directory = os.path.abspath(os.path.join(os.path.dirname(__file__), "templates"))
 templates = Jinja2Templates(directory=template_directory)
@@ -840,7 +856,7 @@ async def download_job_template(_: Request) -> Response:
         xl_io = JobUploadTemplate.create_excel_sheet_filestream()
         return StreamingResponse(
             io.BytesIO(xl_io.getvalue()),
-            media_type=("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+            media_type=_XLSX_MEDIA_TYPE,
             headers={
                 "Content-Disposition": (f"attachment; filename={JobUploadTemplate.FILE_NAME}")
             },
@@ -1116,52 +1132,232 @@ async def cancel_job(request: Request) -> JSONResponse:
 
 routes = [
     Route("/", endpoint=index, methods=["GET", "POST"]),
-    Route(
-        "/api/v1/get_job_status_list",
-        endpoint=get_job_status_list,
-        methods=["GET"],
-    ),
-    Route("/api/v1/get_tasks_list", endpoint=get_tasks_list, methods=["GET"]),
-    Route("/api/v1/get_task_logs", endpoint=get_task_logs, methods=["GET"]),
-    Route("/api/v2/validate_csv", endpoint=validate_csv, methods=["POST"]),
-    Route("/api/v2/validate_json", endpoint=validate_json_v2, methods=["POST"]),
-    Route("/api/v2/submit_jobs", endpoint=submit_jobs_v2, methods=["POST"]),
-    Route("/api/v2/cancel_job", endpoint=cancel_job, methods=["POST"]),
-    Route("/api/v2/parameters", endpoint=list_parameters_v2, methods=["GET"]),
-    Route(
-        "/api/v2/parameters/job_types/{job_type:str}/tasks/{task_id:str}",
-        endpoint=get_parameter_v2,
-        methods=["GET"],
-    ),
-    Route(
-        "/api/v2/parameters/job_types/{job_type:str}/tasks/{task_id:str}/{modality:str}",
-        endpoint=get_parameter_v2,
-        methods=["GET"],
-    ),
-    Route(
-        "/api/{version:str}/parameters/job_types/{job_type:str}/tasks/{task_id:str}",
-        endpoint=put_parameter,
-        methods=["PUT"],
-    ),
-    Route(
-        "/api/{version:str}/parameters/job_types/{job_type:str}/tasks/{task_id:str}/{modality:str}",
-        endpoint=put_parameter,
-        methods=["PUT"],
-    ),
     Route("/jobs", endpoint=jobs, methods=["GET"]),
     Route("/job_tasks_table", endpoint=job_tasks_table, methods=["GET"]),
     Route("/task_logs", endpoint=task_logs, methods=["GET"]),
     Route("/job_params", endpoint=job_params, methods=["GET"]),
-    Route(
-        "/api/job_upload_template",
-        endpoint=download_job_template,
-        methods=["GET"],
-    ),
     Route("/login", login, methods=["GET"]),
     Route("/logout", logout, methods=["GET"]),
     Route("/auth", auth, methods=["GET"]),
     Route("/admin", admin, methods=["GET"]),
 ]
+
+
+def _param(name: str, location: str, schema: dict, required: bool = True) -> dict:
+    """
+    Describe a parameter for the OpenAPI schema.
+
+    Parameters
+    ----------
+    name : str
+    location : str
+      Either "path" or "query".
+    schema : dict
+    required : bool
+
+    Returns
+    -------
+    dict
+    """
+    return {"name": name, "in": location, "required": required, "schema": schema}
+
+
+def _json_body(schema: dict) -> dict:
+    """
+    Describe a required json request body for the OpenAPI schema.
+
+    Parameters
+    ----------
+    schema : dict
+
+    Returns
+    -------
+    dict
+    """
+    return {"requestBody": {"required": True, "content": {"application/json": {"schema": schema}}}}
+
+
+def _ref(model: type[BaseModel]) -> dict:
+    """
+    Point to a model in the OpenAPI schema components.
+
+    Parameters
+    ----------
+    model : type[BaseModel]
+
+    Returns
+    -------
+    dict
+    """
+    return {"$ref": f"#/components/schemas/{model.__name__}"}
+
+
+# Handlers read the request directly, so their validation and error responses
+# stay the same. The schema below describes them for the generated clients.
+_STR = {"type": "string"}
+_INT = {"type": "integer"}
+_JOB_TYPE_PATH = [_param("job_type", "path", _STR), _param("task_id", "path", _STR)]
+_MODALITY_PATH = [_param("modality", "path", _STR)]
+_VERSION_PATH = [_param("version", "path", _STR)]
+_ERRORS = {
+    406: {"model": ErrorResponse, "description": "Invalid request"},
+    500: {"model": ErrorResponse, "description": "Internal error"},
+}
+
+router = APIRouter()
+router.add_api_route(
+    "/api/v1/get_job_status_list",
+    get_job_status_list,
+    methods=["GET"],
+    operation_id="get_job_status_list",
+    responses={200: {"model": JobStatusListResponse}, **_ERRORS},
+    openapi_extra={
+        "parameters": [
+            _param("page_limit", "query", _INT, required=False),
+            _param("page_offset", "query", _INT, required=False),
+            _param("states", "query", _STR, required=False)
+            | {"description": "Python list literal, for example ['running', 'queued']"},
+            _param("execution_date_gte", "query", _STR, required=False),
+            _param("execution_date_lte", "query", _STR, required=False),
+            _param("order_by", "query", _STR, required=False),
+        ]
+    },
+)
+router.add_api_route(
+    "/api/v1/get_tasks_list",
+    get_tasks_list,
+    methods=["GET"],
+    operation_id="get_tasks_list",
+    responses={200: {"model": JobTasksListResponse}, **_ERRORS},
+    openapi_extra={
+        "parameters": [_param("dag_id", "query", _STR), _param("dag_run_id", "query", _STR)]
+    },
+)
+router.add_api_route(
+    "/api/v1/get_task_logs",
+    get_task_logs,
+    methods=["GET"],
+    operation_id="get_task_logs",
+    responses={200: {"model": TaskLogsResponse}, **_ERRORS},
+    openapi_extra={
+        "parameters": [
+            _param("dag_id", "query", _STR),
+            _param("dag_run_id", "query", _STR),
+            _param("task_id", "query", _STR),
+            _param("try_number", "query", _INT),
+            _param("map_index", "query", _INT),
+            _param("full_content", "query", {"type": "boolean"}, required=False),
+        ]
+    },
+)
+router.add_api_route(
+    "/api/v2/validate_csv",
+    validate_csv,
+    methods=["POST"],
+    operation_id="validate_csv",
+    responses={
+        200: {"model": ValidateCsvResponse},
+        406: {"model": ValidateCsvResponse, "description": "Invalid file"},
+    },
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "multipart/form-data": {
+                    "schema": {
+                        "type": "object",
+                        "properties": {"file": {"type": "string", "format": "binary"}},
+                        "required": ["file"],
+                    }
+                }
+            },
+        }
+    },
+)
+router.add_api_route(
+    "/api/v2/validate_json",
+    validate_json_v2,
+    methods=["POST"],
+    operation_id="validate_json",
+    responses={200: {"model": ValidateJsonResponse}, **_ERRORS},
+    openapi_extra=_json_body(_ref(SubmitJobRequestV2)),
+)
+router.add_api_route(
+    "/api/v2/submit_jobs",
+    submit_jobs_v2,
+    methods=["POST"],
+    operation_id="submit_jobs",
+    responses={200: {"model": SubmitJobsResponse}, **_ERRORS},
+    openapi_extra=_json_body(_ref(SubmitJobRequestV2)),
+)
+router.add_api_route(
+    "/api/v2/cancel_job",
+    cancel_job,
+    methods=["POST"],
+    operation_id="cancel_job",
+    responses={200: {"model": CancelJobResponse}, 500: _ERRORS[500]},
+    openapi_extra=_json_body(_ref(CancelJobRequest)),
+)
+router.add_api_route(
+    "/api/v2/parameters",
+    list_parameters_v2,
+    methods=["GET"],
+    operation_id="list_parameters",
+    responses={200: {"model": ParameterListResponse}},
+)
+router.add_api_route(
+    "/api/v2/parameters/job_types/{job_type:str}/tasks/{task_id:str}",
+    get_parameter_v2,
+    methods=["GET"],
+    operation_id="get_parameter",
+    responses={200: {"model": ParameterResponse}, 500: _ERRORS[500]},
+    openapi_extra={"parameters": _JOB_TYPE_PATH},
+)
+router.add_api_route(
+    "/api/v2/parameters/job_types/{job_type:str}/tasks/{task_id:str}/{modality:str}",
+    get_parameter_v2,
+    methods=["GET"],
+    operation_id="get_modality_parameter",
+    responses={200: {"model": ParameterResponse}, 500: _ERRORS[500]},
+    openapi_extra={"parameters": _JOB_TYPE_PATH + _MODALITY_PATH},
+)
+_PUT_ERRORS = {
+    400: {"model": ErrorResponse, "description": "Invalid parameter"},
+    401: {"model": ErrorResponse, "description": "User not signed in"},
+    500: _ERRORS[500],
+}
+router.add_api_route(
+    "/api/{version:str}/parameters/job_types/{job_type:str}/tasks/{task_id:str}",
+    put_parameter,
+    methods=["PUT"],
+    operation_id="put_parameter",
+    responses={200: {"model": ParameterResponse}, **_PUT_ERRORS},
+    openapi_extra={"parameters": _VERSION_PATH + _JOB_TYPE_PATH}
+    | _json_body({"type": "object", "additionalProperties": True}),
+)
+router.add_api_route(
+    "/api/{version:str}/parameters/job_types/{job_type:str}/tasks/{task_id:str}/{modality:str}",
+    put_parameter,
+    methods=["PUT"],
+    operation_id="put_modality_parameter",
+    responses={200: {"model": ParameterResponse}, **_PUT_ERRORS},
+    openapi_extra={"parameters": _VERSION_PATH + _JOB_TYPE_PATH + _MODALITY_PATH}
+    | _json_body({"type": "object", "additionalProperties": True}),
+)
+router.add_api_route(
+    "/api/job_upload_template",
+    download_job_template,
+    methods=["GET"],
+    operation_id="get_job_upload_template",
+    response_class=StreamingResponse,
+    responses={
+        200: {
+            "description": "The job template as an xlsx file",
+            "content": {_XLSX_MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}},
+        },
+        500: _ERRORS[500],
+    },
+)
 
 
 # noinspection PyUnresolvedReferences
@@ -1187,6 +1383,37 @@ app = FastAPI(
     lifespan=lifespan,
     routes=routes,
 )
+app.include_router(router)
+
+
+def custom_openapi() -> dict:
+    """
+    Build the OpenAPI schema, adding the request models handlers read directly.
+
+    Returns
+    -------
+    dict
+    """
+    if app.openapi_schema:
+        return app.openapi_schema
+    schema = get_openapi(
+        title=app.title,
+        version=app.version,
+        summary=app.summary,
+        description=app.description,
+        routes=app.routes,
+    )
+    components = schema.setdefault("components", {}).setdefault("schemas", {})
+    for model in (SubmitJobRequestV2, CancelJobRequest):
+        model_schema = model.model_json_schema(ref_template="#/components/schemas/{model}")
+        for name, definition in model_schema.pop("$defs", {}).items():
+            components.setdefault(name, definition)
+        components[model.__name__] = model_schema
+    app.openapi_schema = schema
+    return schema
+
+
+app.openapi = custom_openapi
 
 # noinspection PyTypeChecker
 app.add_middleware(
