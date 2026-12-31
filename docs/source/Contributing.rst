@@ -41,9 +41,11 @@ From the root directory, run:
 
 .. code:: bash
 
-   pip install -e .[dev]
+   uv sync
 
-to install the relevant code for development.
+to install the relevant code for development. This installs the server
+extra and the ``dev`` dependency group. Prefix commands with ``uv run``
+(for example, ``uv run uvicorn ...``) to use the project environment.
 
 We are working on setting up a local dev server to mock airflow responses.
 In the meantime, it’s assumed that you are able to connect to our
@@ -126,24 +128,18 @@ Testing and Docstrings
 We strive for complete code coverage and docstrings, and we also run
 code format checks.
 
--  To run the code format check:
+-  To run the lint checks:
 
 .. code:: bash
 
-   flake8 .
+   uv run ruff check
 
--  There are some helpful libraries that will automatically format the
-   code and import statements:
-
-.. code:: bash
-
-   black .
-
-and
+-  To fix what ruff can and format the code and import statements:
 
 .. code:: bash
 
-   isort .
+   uv run ruff check --fix
+   uv run ruff format
 
 Strings that exceed the maximum line length may still need to be
 formatted manually.
@@ -152,7 +148,7 @@ formatted manually.
 
 .. code:: bash
 
-   interrogate -v .
+   uv run interrogate -v .
 
 This project uses NumPy’s docstring format: `Numpy docstring
 standards <https://numpydoc.readthedocs.io/en/latest/format.html>`__
@@ -160,18 +156,17 @@ standards <https://numpydoc.readthedocs.io/en/latest/format.html>`__
 Many IDEs can be configured to automatically format docstrings in the
 NumPy convention.
 
--  To run the unit test coverage check and report:
+-  To run the unit tests with the coverage check and report:
 
 .. code:: bash
 
-   coverage run -m unittest discover && coverage report
+   uv run pytest
 
 -  To view a more detailed html version of the report, run:
 
 .. code:: bash
 
-   coverage run -m unittest discover && coverage report
-   coverage html
+   uv run pytest --cov-report=html
 
 and then open ``htmlcov/index.html`` in a browser.
 
@@ -219,14 +214,13 @@ Release branch
    ``dev``
 -  Once ready for release, a Pull Request from ``release-v{new_tag}``
    into ``main`` is opened for final review
--  A new tag will automatically be generated
+-  Once merged, the version is bumped and a new tag is generated
+   automatically from the commit messages
 -  Once merged, a new GitHub Release is created manually
 
 Pre-release checklist
 ~~~~~~~~~~~~~~~~~~~~~
 
--  ☐ Increment ``__version__`` in
-   ``aind_data_transfer_service/__init__.py`` file
 -  ☐ Run linters, unit tests, and integration tests
 -  ☐ Verify code is deployed and tested in test environment
 -  ☐ Update examples
@@ -236,8 +230,9 @@ Pre-release checklist
 
    .. code:: bash
 
-      sphinx-apidoc -o docs/source/ src
-      sphinx-build -b html docs/source/ docs/build/html
+      uv sync --group docs
+      uv run sphinx-apidoc -o docs/source/ src
+      uv run sphinx-build -b html docs/source/ docs/build/html
 
 -  ☐ Update and build UML diagrams
 

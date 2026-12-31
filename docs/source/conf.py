@@ -7,12 +7,9 @@
 from datetime import date
 
 # -- Path Setup --------------------------------------------------------------
+from importlib.metadata import version as get_version
 from os.path import abspath, dirname
 from pathlib import Path
-
-from aind_data_transfer_service import __version__ as package_version
-
-INSTITUTE_NAME = "Allen Institute for Neural Dynamics"
 
 current_year = date.today().year
 
@@ -20,9 +17,9 @@ current_year = date.today().year
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
 project = Path(dirname(dirname(dirname(abspath(__file__))))).name
-copyright = f"{current_year}, {INSTITUTE_NAME}"
-author = INSTITUTE_NAME
-release = package_version
+copyright = f"{current_year}, Allen Institute for Neural Dynamics"
+author = "Allen Institute for Neural Dynamics"
+release = get_version("aind-data-transfer-service")
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
@@ -52,3 +49,4 @@ html_show_sphinx = False
 
 # If true, "(C) Copyright ..." is shown in the HTML footer. Default is True.
 html_show_copyright = False
+
