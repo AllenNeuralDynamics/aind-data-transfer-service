@@ -1,4 +1,4 @@
-"""Module to handle processing legacy csv files"""
+"""Module to handle processing legacy csv files."""
 
 import re
 from collections.abc import Mapping
@@ -36,9 +36,13 @@ def nested_update(dict_to_update: Dict[str, Any], updates: Mapping) -> Dict[str,
     return dict_to_update
 
 
-def create_nested_dict(dict_to_update: Dict[str, Any], key_string: str, value: Any) -> None:
+def create_nested_dict(
+    dict_to_update: Dict[str, Any],
+    key_string: str,
+    value: Any,  # noqa: ANN401 - any value from a csv cell
+) -> None:
     """
-    Updates in-place a nested dictionary with a period delimited key and value.
+    Update a nested dictionary in place with a period delimited key and value.
 
     Parameters
     ----------
@@ -59,8 +63,9 @@ def create_nested_dict(dict_to_update: Dict[str, Any], key_string: str, value: A
 
 def map_csv_row_to_job(row: dict) -> UploadJobConfigsV2:
     """
-    Maps csv row into a UploadJobConfigsV2 model. This attempts to be somewhat
-    backwards compatible with previous csv files.
+    Map a csv row into an UploadJobConfigsV2 model.
+
+    This attempts to be somewhat backwards compatible with previous csv files.
 
     Parameters
     ----------

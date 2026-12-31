@@ -1,4 +1,4 @@
-"""Starts and Runs Starlette Service"""
+"""Starts and Runs Starlette Service."""
 
 import csv
 import io
@@ -9,20 +9,21 @@ import re
 from asyncio import Semaphore, gather
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Any, List, Optional
+from typing import List, Optional
 
 import boto3
 from authlib.integrations.starlette_client import OAuth
 from botocore.exceptions import ClientError
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from fastapi_cache import FastAPICache
 from fastapi_cache.backends.inmemory import InMemoryBackend
 from fastapi_cache.backends.redis import RedisBackend
 from fastapi_cache.decorator import cache
 from httpx import AsyncClient, Timeout
+from mypy_boto3_ssm.type_defs import PutParameterResultTypeDef
 from openpyxl import load_workbook
 from pydantic import ValidationError
 from redis.asyncio import from_url  # noqa
@@ -76,8 +77,14 @@ templates = Jinja2Templates(directory=template_directory)
 project_names_url = os.getenv("AIND_METADATA_SERVICE_PROJECT_NAMES_URL")
 
 
-async def validate_csv(request: Request):
-    """Validate a csv or xlsx file. Return parsed contents as json."""
+async def validate_csv(request: Request) -> JSONResponse:
+    """
+    Validate a csv or xlsx file. Return parsed contents as json.
+
+    Returns
+    -------
+    JSONResponse
+    """
     logging.info("Received request to validate csv")
     async with request.form() as form:
         basic_jobs = []
@@ -148,7 +155,13 @@ async def validate_csv(request: Request):
 
 
 async def get_project_names() -> List[str]:
-    """Get a list of project_names"""
+    """
+    Get a list of project_names.
+
+    Returns
+    -------
+    List[str]
+    """
     # TODO: Cache response for 5 minutes
     async with AsyncClient() as async_client:
         response = await async_client.get(project_names_url)
@@ -158,7 +171,13 @@ async def get_project_names() -> List[str]:
 
 
 def set_oauth() -> OAuth:
-    """Set up OAuth for the service"""
+    """
+    Set up OAuth for the service.
+
+    Returns
+    -------
+    OAuth
+    """
     secrets_client = boto3.client("secretsmanager")
     secret_response = secrets_client.get_secret_value(SecretId=os.getenv("AIND_SSO_SECRET_NAME"))
     secret_value = json.loads(secret_response["SecretString"])
@@ -177,14 +196,34 @@ def set_oauth() -> OAuth:
 
 
 def get_job_types(version: Optional[str] = None) -> List[str]:
-    """Get a list of job_types"""
+    """
+    Get a list of job_types.
+
+    Parameters
+    ----------
+    version : Optional[str]
+
+    Returns
+    -------
+    List[str]
+    """
     params = get_parameter_infos(version)
     job_types = list(set([p.job_type for p in params]))
     return job_types
 
 
 def get_parameter_infos(version: Optional[str] = None) -> List[JobParamInfo]:
-    """Get a list of job_type parameters"""
+    """
+    Get a list of job_type parameters.
+
+    Parameters
+    ----------
+    version : Optional[str]
+
+    Returns
+    -------
+    List[JobParamInfo]
+    """
     ssm_client = boto3.client("ssm")
     paginator = ssm_client.get_paginator("describe_parameters")
     params_iterator = paginator.paginate(
@@ -215,15 +254,36 @@ def get_parameter_infos(version: Optional[str] = None) -> List[JobParamInfo]:
 
 
 def get_parameter_value(param_name: str) -> dict:
-    """Get a parameter value from AWS param store based on parameter name"""
+    """
+    Get a parameter value from AWS param store based on parameter name.
+
+    Parameters
+    ----------
+    param_name : str
+
+    Returns
+    -------
+    dict
+    """
     ssm_client = boto3.client("ssm")
     param_response = ssm_client.get_parameter(Name=param_name, WithDecryption=True)
     param_value = json.loads(param_response["Parameter"]["Value"])
     return param_value
 
 
-def put_parameter_value(param_name: str, param_value: dict) -> Any:
-    """Set a parameter value in AWS param store based on parameter name"""
+def put_parameter_value(param_name: str, param_value: dict) -> PutParameterResultTypeDef:
+    """
+    Set a parameter value in AWS param store based on parameter name.
+
+    Parameters
+    ----------
+    param_name : str
+    param_value : dict
+
+    Returns
+    -------
+    PutParameterResultTypeDef
+    """
     param_value_str = json.dumps(param_value)
     ssm_client = boto3.client("ssm")
     result = ssm_client.put_parameter(
@@ -246,15 +306,45 @@ async def get_airflow_jobs(
     order_by: str,
     get_confs: bool,
 ) -> tuple[int, List[dict]]:
-    """Get Airflow jobs using input query params. If get_confs is true,
-    only the job conf dictionaries are returned.
+    """
+    Get Airflow jobs using input query params.
+
+    If get_confs is true, only the job conf dictionaries are returned.
+
+    Parameters
+    ----------
+    dag_ids : list[str]
+    page_limit : int
+    page_offset : int
+    states : Optional[list[str]]
+    execution_date_gte : Optional[str]
+    execution_date_lte : Optional[str]
+    order_by : str
+    get_confs : bool
+
+    Returns
+    -------
+    tuple[int, List[dict]]
+      The total number of entries and the list of jobs.
     """
     logging.info("Fetching data from airflow server...")
 
     async def fetch_jobs(
         client: AsyncClient, url: str, request_body: dict
     ) -> tuple[int, List[dict]]:
-        """Helper method to fetch jobs using httpx async client"""
+        """
+        Fetch jobs using httpx async client.
+
+        Parameters
+        ----------
+        client : AsyncClient
+        url : str
+        request_body : dict
+
+        Returns
+        -------
+        tuple[int, List[dict]]
+        """
         response = await client.post(url, json=request_body, timeout=120)
         response.raise_for_status()
         response_jobs = response.json()
@@ -312,9 +402,15 @@ async def get_airflow_jobs(
     return (total_entries, jobs_list)
 
 
-async def validate_json_v2(request: Request):
-    """Validate raw json against data transfer models. Returns validated
-    json or errors if request is invalid.
+async def validate_json_v2(request: Request) -> JSONResponse:
+    """
+    Validate raw json against data transfer models.
+
+    Returns validated json or errors if request is invalid.
+
+    Returns
+    -------
+    JSONResponse
     """
     logging.info("Received request to validate json v2")
     content = await request.json()
@@ -379,8 +475,14 @@ async def validate_json_v2(request: Request):
         )
 
 
-async def submit_jobs_v2(request: Request):
-    """Post SubmitJobRequestV2 raw json to Airflow to process."""
+async def submit_jobs_v2(request: Request) -> JSONResponse:
+    """
+    Post SubmitJobRequestV2 raw json to Airflow to process.
+
+    Returns
+    -------
+    JSONResponse
+    """
     logging.info("Received request to submit jobs v2")
     content = await request.json()
     try:
@@ -453,8 +555,14 @@ async def submit_jobs_v2(request: Request):
         )
 
 
-async def get_job_status_list(request: Request):
-    """Get status of jobs using input query params."""
+async def get_job_status_list(request: Request) -> JSONResponse:
+    """
+    Get status of jobs using input query params.
+
+    Returns
+    -------
+    JSONResponse
+    """
     try:
         params = AirflowDagRunsRequestParameters.from_query_params(request.query_params)
         params_dict = json.loads(params.model_dump_json(exclude_none=True))
@@ -489,8 +597,14 @@ async def get_job_status_list(request: Request):
     )
 
 
-async def get_tasks_list(request: Request):
-    """Get list of task instances given dag id and job id."""
+async def get_tasks_list(request: Request) -> JSONResponse:
+    """
+    Get list of task instances given dag id and job id.
+
+    Returns
+    -------
+    JSONResponse
+    """
     try:
         url = os.getenv("AIND_AIRFLOW_SERVICE_JOBS_URL", "").strip("/")
         params = AirflowTaskInstancesRequestParameters.from_query_params(request.query_params)
@@ -545,8 +659,14 @@ async def get_tasks_list(request: Request):
     )
 
 
-async def get_task_logs(request: Request):
-    """Get task logs given dag id, job id, task id, and task try number."""
+async def get_task_logs(request: Request) -> JSONResponse:
+    """
+    Get task logs given dag id, job id, task id, and task try number.
+
+    Returns
+    -------
+    JSONResponse
+    """
     try:
         url = os.getenv("AIND_AIRFLOW_SERVICE_JOBS_URL", "").strip("/")
         params = AirflowTaskInstanceLogsRequestParameters.from_query_params(request.query_params)
@@ -594,8 +714,15 @@ async def get_task_logs(request: Request):
     )
 
 
-async def index(request: Request):
-    """GET|POST /: form handler"""
+async def index(request: Request) -> HTMLResponse:
+    """
+    GET|POST /: form handler.
+
+    Returns
+    -------
+    HTMLResponse
+      The rendered page.
+    """
     user = request.session.get("user")
     return templates.TemplateResponse(
         request=request,
@@ -607,8 +734,15 @@ async def index(request: Request):
     )
 
 
-async def job_tasks_table(request: Request):
-    """Get Job Tasks table given a job id"""
+async def job_tasks_table(request: Request) -> HTMLResponse:
+    """
+    Get Job Tasks table given a job id.
+
+    Returns
+    -------
+    HTMLResponse
+      The rendered page.
+    """
     response_tasks = await get_tasks_list(request)
     response_tasks_json = json.loads(response_tasks.body)
     data = response_tasks_json.get("data")
@@ -625,8 +759,15 @@ async def job_tasks_table(request: Request):
     )
 
 
-async def task_logs(request: Request):
-    """Get task logs given a job id, task id, and task try number."""
+async def task_logs(request: Request) -> HTMLResponse:
+    """
+    Get task logs given a job id, task id, and task try number.
+
+    Returns
+    -------
+    HTMLResponse
+      The rendered page.
+    """
     response_tasks = await get_task_logs(request)
     response_tasks_json = json.loads(response_tasks.body)
     data = response_tasks_json.get("data")
@@ -642,8 +783,15 @@ async def task_logs(request: Request):
     )
 
 
-async def jobs(request: Request):
-    """Get Job Status page with pagination"""
+async def jobs(request: Request) -> HTMLResponse:
+    """
+    Get Job Status page with pagination.
+
+    Returns
+    -------
+    HTMLResponse
+      The rendered page.
+    """
     user = request.session.get("user")
     dag_ids = AirflowDagRunsRequestParameters.model_fields["dag_ids"].default
     return templates.TemplateResponse(
@@ -657,8 +805,15 @@ async def jobs(request: Request):
     )
 
 
-async def job_params(request: Request):
-    """Get Job Parameters page"""
+async def job_params(request: Request) -> HTMLResponse:
+    """
+    Get Job Parameters page.
+
+    Returns
+    -------
+    HTMLResponse
+      The rendered page.
+    """
     user = request.session.get("user")
     return templates.TemplateResponse(
         request=request,
@@ -673,8 +828,14 @@ async def job_params(request: Request):
     )
 
 
-async def download_job_template(_: Request):
-    """Get job template as xlsx filestream for download"""
+async def download_job_template(_: Request) -> Response:
+    """
+    Get job template as xlsx filestream for download.
+
+    Returns
+    -------
+    Response
+    """
     try:
         xl_io = JobUploadTemplate.create_excel_sheet_filestream()
         return StreamingResponse(
@@ -696,8 +857,14 @@ async def download_job_template(_: Request):
         )
 
 
-def list_parameters_v2(_: Request):
-    """List v2 job type parameters"""
+def list_parameters_v2(_: Request) -> JSONResponse:
+    """
+    List v2 job type parameters.
+
+    Returns
+    -------
+    JSONResponse
+    """
     params = get_parameter_infos("v2")
     return JSONResponse(
         content={
@@ -708,8 +875,14 @@ def list_parameters_v2(_: Request):
     )
 
 
-def get_parameter_v2(request: Request):
-    """Get v2 parameter from AWS param store based on job_type and task_id"""
+def get_parameter_v2(request: Request) -> JSONResponse:
+    """
+    Get v2 parameter from AWS param store based on job_type and task_id.
+
+    Returns
+    -------
+    JSONResponse
+    """
     # path params are auto validated
     job_type = request.path_params.get("job_type")
     task_id = request.path_params.get("task_id")
@@ -737,8 +910,14 @@ def get_parameter_v2(request: Request):
         )
 
 
-async def put_parameter(request: Request):
-    """Set parameter in AWS param store based on job_type and task_id"""
+async def put_parameter(request: Request) -> JSONResponse:
+    """
+    Set parameter in AWS param store based on job_type and task_id.
+
+    Returns
+    -------
+    JSONResponse
+    """
     # User must be signed in
     user = request.session.get("user")
     if not user:
@@ -797,8 +976,14 @@ async def put_parameter(request: Request):
         )
 
 
-async def admin(request: Request):
-    """Get admin page if authenticated, else redirect to login."""
+async def admin(request: Request) -> Response:
+    """
+    Get admin page if authenticated, else redirect to login.
+
+    Returns
+    -------
+    Response
+    """
     user = request.session.get("user")
     if user:
         return templates.TemplateResponse(
@@ -814,8 +999,14 @@ async def admin(request: Request):
     return RedirectResponse(url="/login")
 
 
-async def login(request: Request):
-    """Redirect to Azure login page"""
+async def login(request: Request) -> RedirectResponse:
+    """
+    Redirect to Azure login page.
+
+    Returns
+    -------
+    RedirectResponse
+    """
     if os.getenv("ENV_NAME") == "local":
         request.session["user"] = {"name": "local user"}
         return RedirectResponse(url="/admin")
@@ -825,14 +1016,26 @@ async def login(request: Request):
     return response
 
 
-async def logout(request: Request):
-    """Logout user and clear session"""
+async def logout(request: Request) -> RedirectResponse:
+    """
+    Logout user and clear session.
+
+    Returns
+    -------
+    RedirectResponse
+    """
     request.session.pop("user", None)
     return RedirectResponse(url="/")
 
 
-async def auth(request: Request):
-    """Authenticate user and store user info in session"""
+async def auth(request: Request) -> Response:
+    """
+    Authenticate user and store user info in session.
+
+    Returns
+    -------
+    Response
+    """  # noqa: DOC501 - the ValueError is caught below
     oauth = set_oauth()
     try:
         token = await oauth.azure.authorize_access_token(request)
@@ -851,8 +1054,14 @@ async def auth(request: Request):
     return RedirectResponse(url="/admin")
 
 
-async def cancel_job(request: Request):
-    """Cancel a running job."""
+async def cancel_job(request: Request) -> JSONResponse:
+    """
+    Cancel a running job.
+
+    Returns
+    -------
+    JSONResponse
+    """
     request_json = await request.json()
     logging.info(f"Received request to cancel job: {request_json}")
     try:
@@ -958,7 +1167,7 @@ routes = [
 # noinspection PyUnresolvedReferences
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """Init cache and add to lifespan of app"""
+    """Init cache and add to lifespan of app."""
     app.state.get_job_status_list_semaphore = Semaphore(os.getenv("JOB_STATUS_LIST_SEMAPHORE", 2))
     app.state.validate_airflow_semaphore = Semaphore(os.getenv("VALIDATE_AIRFLOW_SEMAPHORE", 2))
     # TODO: Add check

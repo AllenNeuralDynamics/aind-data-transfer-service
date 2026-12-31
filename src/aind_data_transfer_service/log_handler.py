@@ -1,4 +1,4 @@
-"""Module to handle logging submit job requests"""
+"""Module to handle logging submit job requests."""
 
 import logging
 from datetime import datetime
@@ -9,7 +9,7 @@ from aind_data_schema_models.data_name_patterns import build_data_name
 
 
 class EventType(str, Enum):
-    """Enum for event types in structured logging"""
+    """Enum for event types in structured logging."""
 
     STAGE_START = "stage_start"
     STAGE_COMPLETE = "stage_complete"
@@ -17,8 +17,18 @@ class EventType(str, Enum):
 
 
 def compute_label(upload_job: dict) -> str:
-    """Hack to compute acquisition_name from raw user input. This can be
-    cleaned up in the next major release.
+    """
+    Compute acquisition_name from raw user input.
+
+    This is a hack that can be cleaned up in the next major release.
+
+    Parameters
+    ----------
+    upload_job : dict
+
+    Returns
+    -------
+    str
     """
     subject_id = upload_job.get("subject_id")
     acq_datetime = datetime.fromisoformat(upload_job.get("acq_datetime"))
@@ -33,10 +43,12 @@ def compute_label(upload_job: dict) -> str:
     )
 
 
-def log_submit_job_request(content: Any, event_type: EventType | None = None) -> None:
+def log_submit_job_request(
+    content: Any,  # noqa: ANN401 - raw request json
+    event_type: EventType | None = None,
+) -> None:
     """
-    Parses content object to log any lines with a subject_id and
-    acquisition_name.
+    Log any lines in the content with a subject_id and acquisition_name.
 
     Parameters
     ----------

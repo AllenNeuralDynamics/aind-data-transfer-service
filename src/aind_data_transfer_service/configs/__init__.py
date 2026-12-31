@@ -1,1 +1,1 @@
-"""Package to app configurations"""
+"""Package to app configurations."""
