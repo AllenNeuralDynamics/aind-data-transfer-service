@@ -53,10 +53,7 @@ class Task(BaseModel):
 
     skip_task: bool = Field(
         default=False,
-        description=(
-            "Skip running this task. If true, only task_id and skip_step are "
-            "required."
-        ),
+        description=("Skip running this task. If true, only task_id and skip_step are required."),
         title="Skip Step",
     )
     image: Optional[str] = Field(
@@ -145,19 +142,16 @@ class UploadJobConfigsV2(BaseSettings):
             "If not set, will use email from SubmitJobRequestV2."
         ),
     )
-    email_notification_types: Optional[
-        Set[Literal["begin", "end", "fail", "retry", "all"]]
-    ] = Field(
-        default=None,
-        description=(
-            "Types of job statuses to receive email notifications about"
-        ),
+    email_notification_types: Optional[Set[Literal["begin", "end", "fail", "retry", "all"]]] = (
+        Field(
+            default=None,
+            description=("Types of job statuses to receive email notifications about"),
+        )
     )
     s3_bucket: Literal["private", "open", "default"] = Field(
         default="default",
         description=(
-            "Bucket where data will be uploaded. If not provided, will upload "
-            "to default bucket."
+            "Bucket where data will be uploaded. If not provided, will upload to default bucket."
         ),
         title="S3 Bucket",
     )
@@ -169,8 +163,7 @@ class UploadJobConfigsV2(BaseSettings):
         default=None,
         title="Platform",
         description=(
-            "Legacy field required for aind-data-schema v1. Will be removed"
-            " in future versions."
+            "Legacy field required for aind-data-schema v1. Will be removed in future versions."
         ),
     )
     modalities: List[Modality.ONE_OF] = Field(
@@ -260,8 +253,7 @@ class UploadJobConfigsV2(BaseSettings):
                     continue
                 if not isinstance(task_value, dict):
                     raise ValueError(
-                        f"{task_id} must be a dictionary of modality "
-                        f"abbreviations to Task objects."
+                        f"{task_id} must be a dictionary of modality abbreviations to Task objects."
                     )
                 for modality_key in task_value.keys():
                     if modality_key not in Modality.abbreviation_map:
@@ -290,17 +282,11 @@ class SubmitJobRequestV2(BaseSettings):
     dag_id: Literal["transform_and_upload_v2"] = "transform_and_upload_v2"
     user_email: Optional[EmailStr] = Field(
         default=None,
-        description=(
-            "Email address to use if not set in individual job configs"
-        ),
+        description=("Email address to use if not set in individual job configs"),
     )
-    email_notification_types: Set[
-        Literal["begin", "end", "fail", "retry", "all"]
-    ] = Field(
+    email_notification_types: Set[Literal["begin", "end", "fail", "retry", "all"]] = Field(
         default={"fail"},
-        description=(
-            "Types of job statuses to receive email notifications about"
-        ),
+        description=("Types of job statuses to receive email notifications about"),
     )
     upload_jobs: List[UploadJobConfigsV2] = Field(
         ...,
@@ -324,9 +310,7 @@ class SubmitJobRequestV2(BaseSettings):
             elif upload_job.user_email is None:
                 upload_job.user_email = global_email_user
             if upload_job.email_notification_types is None:
-                upload_job.email_notification_types = (
-                    global_email_notification_types
-                )
+                upload_job.email_notification_types = global_email_notification_types
         return self
 
     @model_validator(mode="after")
@@ -338,9 +322,7 @@ class SubmitJobRequestV2(BaseSettings):
         # check jobs with the same s3_prefix
         for job in self.upload_jobs:
             prefix = job.s3_prefix
-            job_json = json.dumps(
-                job.model_dump(mode="json", exclude_none=True), sort_keys=True
-            )
+            job_json = json.dumps(job.model_dump(mode="json", exclude_none=True), sort_keys=True)
             jobs_map.setdefault(prefix, set())
             if job_json in jobs_map[prefix]:
                 raise ValueError(f"Duplicate jobs found for {prefix}")
@@ -356,7 +338,5 @@ class SubmitJobRequestV2(BaseSettings):
                     and prefix in jobs_map
                     and json.dumps(j, sort_keys=True) in jobs_map[prefix]
                 ):
-                    raise ValueError(
-                        f"Job is already running/queued for {prefix}"
-                    )
+                    raise ValueError(f"Job is already running/queued for {prefix}")
         return self

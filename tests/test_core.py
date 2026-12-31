@@ -61,9 +61,7 @@ class TestTask(unittest.TestCase):
             "command_script": None,
         }
         task = Task(skip_task=True)
-        self.assertDictEqual(
-            expected_configs, json.loads(task.model_dump_json())
-        )
+        self.assertDictEqual(expected_configs, json.loads(task.model_dump_json()))
 
     def test_json_serializable(self):
         """Tests that an error is raised if dicts are not json serializable"""
@@ -122,9 +120,7 @@ class TestUploadJobConfigsV2(unittest.TestCase):
         """
         mock_platform = MagicMock()
         mock_platform.model_dump.return_value = Platform.ECEPHYS.model_dump()
-        mock_platform.__class__.__module__ = (
-            "aind_data_schema_models.platforms"
-        )
+        mock_platform.__class__.__module__ = "aind_data_schema_models.platforms"
         base_configs = self.example_configs.model_dump(
             exclude={"s3_bucket": True, "s3_prefix": True}
         )
@@ -162,19 +158,14 @@ class TestUploadJobConfigsV2(unittest.TestCase):
                 )
         err_msg = json.loads(err.exception.json())[0]["msg"]
         self.assertEqual(
-            (
-                "Value error, random_string must be one of "
-                "['default', 'ecephys']"
-            ),
+            ("Value error, random_string must be one of ['default', 'ecephys']"),
             err_msg,
         )
 
     def test_project_name_validation(self):
         """Test project_name is validated against list context provided."""
         model = json.loads(self.example_configs.model_dump_json())
-        with validation_context(
-            {"project_names": ["Behavior Platform", "Other Platform"]}
-        ):
+        with validation_context({"project_names": ["Behavior Platform", "Other Platform"]}):
             round_trip_model = UploadJobConfigsV2(**model)
         self.assertEqual(
             "behavior_123456_2020-10-13_13-10-10",
@@ -190,10 +181,7 @@ class TestUploadJobConfigsV2(unittest.TestCase):
                 UploadJobConfigsV2(**model)
         err_msg = json.loads(err.exception.json())[0]["msg"]
         self.assertEqual(
-            (
-                "Value error, Behavior Platform must be one of "
-                "['Other Platform']"
-            ),
+            ("Value error, Behavior Platform must be one of ['Other Platform']"),
             err_msg,
         )
 
@@ -209,13 +197,9 @@ class TestUploadJobConfigsV2(unittest.TestCase):
     def test_s3_bucket(self):
         """Test s3_bucket allowed values"""
         default_configs = UploadJobConfigsV2(**self.base_configs)
-        base_configs = default_configs.model_dump(
-            exclude={"s3_bucket": True, "s3_prefix": True}
-        )
+        base_configs = default_configs.model_dump(exclude={"s3_bucket": True, "s3_prefix": True})
         open_configs = UploadJobConfigsV2(s3_bucket="open", **base_configs)
-        private_configs = UploadJobConfigsV2(
-            s3_bucket="private", **base_configs
-        )
+        private_configs = UploadJobConfigsV2(s3_bucket="private", **base_configs)
         self.assertEqual("default", default_configs.s3_bucket)
         self.assertEqual("open", open_configs.s3_bucket)
         self.assertEqual("private", private_configs.s3_bucket)
@@ -233,9 +217,7 @@ class TestUploadJobConfigsV2(unittest.TestCase):
             extra_field_1="an extra field",
         )
         config_json = config.model_dump_json()
-        self.assertEqual(
-            config, UploadJobConfigsV2.model_validate_json(config_json)
-        )
+        self.assertEqual(config, UploadJobConfigsV2.model_validate_json(config_json))
         # this also ignores incorrect computed fields
         config_json = config.model_dump(exclude={"s3_prefix": True})
         config = UploadJobConfigsV2(s3_prefix="random_string", **config_json)
@@ -296,9 +278,7 @@ class TestUploadJobConfigsV2(unittest.TestCase):
             ),
         }
         job = UploadJobConfigsV2(**configs)
-        self.assertTrue(
-            job.tasks["modality_transformation_settings"].skip_task
-        )
+        self.assertTrue(job.tasks["modality_transformation_settings"].skip_task)
 
     def test_check_modality_tasks_keys(self):
         """Tests that modality tasks have valid abbreviations as keys"""
@@ -311,8 +291,7 @@ class TestUploadJobConfigsV2(unittest.TestCase):
         with self.assertRaises(ValidationError) as e:
             UploadJobConfigsV2(**configs)
         expected_message = (
-            'Key foo in tasks["codeocean_pipeline_settings"] is not a valid '
-            "modality abbreviation."
+            'Key foo in tasks["codeocean_pipeline_settings"] is not a valid modality abbreviation.'
         )
         self.assertIn(expected_message, str(e.exception))
 
@@ -347,47 +326,35 @@ class TestSubmitJobRequestV2(unittest.TestCase):
         """Tests error is raised if the job list is empty"""
         with self.assertRaises(ValidationError) as e:
             SubmitJobRequestV2(upload_jobs=[], user_email="abc@example.com")
-        expected_message = (
-            "List should have at least 1 item after validation, not 0"
-        )
+        expected_message = "List should have at least 1 item after validation, not 0"
         actual_message = json.loads(e.exception.json())[0]["msg"]
         self.assertEqual(1, len(json.loads(e.exception.json())))
         self.assertEqual(expected_message, actual_message)
 
     def test_max_length(self):
         """Tests error is raised if job list is greater than maximum allowed"""
-        upload_job = UploadJobConfigsV2(
-            **self.example_upload_config.model_dump(round_trip=True)
-        )
+        upload_job = UploadJobConfigsV2(**self.example_upload_config.model_dump(round_trip=True))
         with self.assertRaises(ValidationError) as e:
             SubmitJobRequestV2(
                 upload_jobs=[upload_job for _ in range(0, 51)],
                 user_email="abc@example.com",
             )
-        expected_message = (
-            "List should have at most 50 items after validation, not 51"
-        )
+        expected_message = "List should have at most 50 items after validation, not 51"
         actual_message = json.loads(e.exception.json())[0]["msg"]
         self.assertEqual(1, len(json.loads(e.exception.json())))
         self.assertEqual(expected_message, actual_message)
 
     def test_default_settings(self):
         """Tests defaults are set correctly."""
-        upload_job = UploadJobConfigsV2(
-            **self.example_upload_config.model_dump(round_trip=True)
-        )
-        job_settings = SubmitJobRequestV2(
-            upload_jobs=[upload_job], user_email="abc@example.com"
-        )
+        upload_job = UploadJobConfigsV2(**self.example_upload_config.model_dump(round_trip=True))
+        job_settings = SubmitJobRequestV2(upload_jobs=[upload_job], user_email="abc@example.com")
         self.assertEqual("abc@example.com", job_settings.user_email)
         self.assertEqual({"fail"}, job_settings.email_notification_types)
         self.assertEqual("transform_and_upload_v2", job_settings.dag_id)
 
     def test_non_default_settings(self):
         """Tests user can modify the settings."""
-        upload_job_configs = self.example_upload_config.model_dump(
-            round_trip=True
-        )
+        upload_job_configs = self.example_upload_config.model_dump(round_trip=True)
         job_settings = SubmitJobRequestV2(
             user_email="abc@example.com",
             email_notification_types={"begin", "fail"},
@@ -404,15 +371,11 @@ class TestSubmitJobRequestV2(unittest.TestCase):
         upload_job_configs = self.example_upload_config.model_copy(
             deep=True, update={"platform": None}
         )
-        self.assertEqual(
-            "123456_2020-10-13_13-10-10", upload_job_configs.s3_prefix
-        )
+        self.assertEqual("123456_2020-10-13_13-10-10", upload_job_configs.s3_prefix)
 
     def test_email_validation(self):
         """Tests user can not input invalid email address."""
-        upload_job_configs = self.example_upload_config.model_dump(
-            round_trip=True
-        )
+        upload_job_configs = self.example_upload_config.model_dump(round_trip=True)
         with self.assertRaises(ValidationError) as e:
             SubmitJobRequestV2(
                 user_email="some user",
@@ -445,15 +408,9 @@ class TestSubmitJobRequestV2(unittest.TestCase):
             ],
         )
         self.assertEqual("global@example.com", job_settings.user_email)
-        self.assertEqual(
-            "global@example.com", job_settings.upload_jobs[0].user_email
-        )
-        self.assertEqual(
-            "global@example.com", job_settings.upload_jobs[1].user_email
-        )
-        self.assertEqual(
-            {"all"}, job_settings.upload_jobs[0].email_notification_types
-        )
+        self.assertEqual("global@example.com", job_settings.upload_jobs[0].user_email)
+        self.assertEqual("global@example.com", job_settings.upload_jobs[1].user_email)
+        self.assertEqual({"all"}, job_settings.upload_jobs[0].email_notification_types)
         self.assertEqual(
             {"begin", "fail"},
             job_settings.upload_jobs[1].email_notification_types,
@@ -471,9 +428,7 @@ class TestSubmitJobRequestV2(unittest.TestCase):
                 UploadJobConfigsV2(**example_job_configs),
             ],
         )
-        self.assertEqual(
-            "test@example.com", job_settings.upload_jobs[0].user_email
-        )
+        self.assertEqual("test@example.com", job_settings.upload_jobs[0].user_email)
 
     def test_missing_email_validation(self):
         """Tests that validation error is raised when no email is provided."""
@@ -492,24 +447,19 @@ class TestSubmitJobRequestV2(unittest.TestCase):
             errors[0]["msg"],
         )
         self.assertIn(
-            "Either set user_email in the job config or in the "
-            "SubmitJobRequestV2",
+            "Either set user_email in the job config or in the SubmitJobRequestV2",
             errors[0]["msg"],
         )
 
     def test_check_duplicate_upload_jobs(self):
         """Tests that duplicate upload jobs are not allowed."""
-        job_configs = self.example_upload_config.model_dump(
-            mode="json", exclude={"subject_id"}
-        )
+        job_configs = self.example_upload_config.model_dump(mode="json", exclude={"subject_id"})
         upload_jobs = [
             UploadJobConfigsV2(**job_configs, subject_id=subject_id)
             for subject_id in ["123456", "123457", "123458", "123456"]
         ]
         with self.assertRaises(ValidationError) as e:
-            SubmitJobRequestV2(
-                upload_jobs=upload_jobs, user_email="abc@example.com"
-            )
+            SubmitJobRequestV2(upload_jobs=upload_jobs, user_email="abc@example.com")
         errors = json.loads(e.exception.json())
         self.assertEqual(1, len(errors))
         self.assertIn(
@@ -520,9 +470,7 @@ class TestSubmitJobRequestV2(unittest.TestCase):
     def test_check_duplicate_upload_jobs_same_prefix(self):
         """Tests that upload_jobs with same s3_prefix but different configs
         are allowed"""
-        job_configs = self.example_upload_config.model_dump(
-            mode="json", exclude={"tasks"}
-        )
+        job_configs = self.example_upload_config.model_dump(mode="json", exclude={"tasks"})
         upload_jobs = list()
         for i in range(10):
             tasks = {
@@ -543,9 +491,7 @@ class TestSubmitJobRequestV2(unittest.TestCase):
 
     def test_current_jobs_validation(self):
         """Tests job validation against current_jobs provided in context."""
-        job_configs = self.example_upload_config.model_dump(
-            mode="json", exclude={"subject_id"}
-        )
+        job_configs = self.example_upload_config.model_dump(mode="json", exclude={"subject_id"})
         submitted_job_request = SubmitJobRequestV2(
             upload_jobs=[
                 UploadJobConfigsV2(**job_configs, subject_id=subject_id)
@@ -554,8 +500,7 @@ class TestSubmitJobRequestV2(unittest.TestCase):
             user_email="abc@example.com",
         )
         current_jobs = [
-            j.model_dump(mode="json", exclude_none=True)
-            for j in submitted_job_request.upload_jobs
+            j.model_dump(mode="json", exclude_none=True) for j in submitted_job_request.upload_jobs
         ]
         new_job = UploadJobConfigsV2(**job_configs, subject_id="123459")
         with validation_context({"current_jobs": current_jobs}):
@@ -575,12 +520,9 @@ class TestSubmitJobRequestV2(unittest.TestCase):
             user_email="abc@example.com",
         )
         current_jobs_1 = [
-            j.model_dump(mode="json", exclude_none=True)
-            for j in submitted_job_request.upload_jobs
+            j.model_dump(mode="json", exclude_none=True) for j in submitted_job_request.upload_jobs
         ]
-        current_jobs_2 = [
-            submitted_job_request.model_dump(mode="json", exclude_none=True)
-        ]
+        current_jobs_2 = [submitted_job_request.model_dump(mode="json", exclude_none=True)]
         for current_jobs in [current_jobs_1, current_jobs_2]:
             with self.assertRaises(ValidationError) as err:
                 with validation_context({"current_jobs": current_jobs}):

@@ -32,9 +32,7 @@ def compute_label(upload_job: dict) -> str:
     )
 
 
-def log_submit_job_request(
-    content: Any, event_type: EventType | None = None
-) -> None:
+def log_submit_job_request(content: Any, event_type: EventType | None = None) -> None:
     """
     Parses content object to log any lines with a subject_id and
     acquisition_name.

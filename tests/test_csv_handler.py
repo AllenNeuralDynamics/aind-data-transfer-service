@@ -32,9 +32,7 @@ class TestCsvHandler(unittest.TestCase):
         key = "abc.def.ghi"
         value = "my_val"
         nested_dict = dict()
-        create_nested_dict(
-            dict_to_update=nested_dict, key_string=key, value=value
-        )
+        create_nested_dict(dict_to_update=nested_dict, key_string=key, value=value)
         expected_dict = {"abc": {"def": {"ghi": "my_val"}}}
         self.assertEqual(expected_dict, nested_dict)
 
@@ -209,10 +207,7 @@ class TestCsvHandler(unittest.TestCase):
                             job_settings={
                                 "pipeline_monitor_settings": {
                                     "run_params": {
-                                        "capsule_id": (
-                                            "1f999652-00a0-4c4b-99b5-"
-                                            "64c2985ad070"
-                                        )
+                                        "capsule_id": ("1f999652-00a0-4c4b-99b5-64c2985ad070")
                                     }
                                 }
                             },
@@ -282,10 +277,7 @@ class TestCsvHandler(unittest.TestCase):
                             job_settings={
                                 "pipeline_monitor_settings": {
                                     "run_params": {
-                                        "pipeline_id": (
-                                            "1f999652-00a0-4c4b-99b5-"
-                                            "64c2985ad070"
-                                        )
+                                        "pipeline_id": ("1f999652-00a0-4c4b-99b5-64c2985ad070")
                                     }
                                 }
                             },

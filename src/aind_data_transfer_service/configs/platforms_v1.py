@@ -24,9 +24,7 @@ class _Behavior(_PlatformModel):
 class _Confocal(_PlatformModel):
     """Model confocal"""
 
-    name: Literal["Confocal microscopy platform"] = (
-        "Confocal microscopy platform"
-    )
+    name: Literal["Confocal microscopy platform"] = "Confocal microscopy platform"
     abbreviation: Literal["confocal"] = "confocal"
 
 
@@ -56,9 +54,7 @@ class _Fip(_PlatformModel):
 class _Hcr(_PlatformModel):
     """Model HCR"""
 
-    name: Literal["Hybridization chain reaction platform"] = (
-        "Hybridization chain reaction platform"
-    )
+    name: Literal["Hybridization chain reaction platform"] = "Hybridization chain reaction platform"
     abbreviation: Literal["HCR"] = "HCR"
 
 
@@ -74,9 +70,7 @@ class _Hsfp(_PlatformModel):
 class _Isi(_PlatformModel):
     """Model ISI"""
 
-    name: Literal["Intrinsic signal imaging platform"] = (
-        "Intrinsic signal imaging platform"
-    )
+    name: Literal["Intrinsic signal imaging platform"] = "Intrinsic signal imaging platform"
     abbreviation: Literal["ISI"] = "ISI"
 
 
@@ -90,9 +84,7 @@ class _Merfish(_PlatformModel):
 class _Mri(_PlatformModel):
     """Model MRI"""
 
-    name: Literal["Magnetic resonance imaging platform"] = (
-        "Magnetic resonance imaging platform"
-    )
+    name: Literal["Magnetic resonance imaging platform"] = "Magnetic resonance imaging platform"
     abbreviation: Literal["MRI"] = "MRI"
 
 

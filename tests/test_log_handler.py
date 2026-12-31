@@ -19,14 +19,8 @@ class TestLogHandler(unittest.TestCase):
     @patch("logging.info")
     def test_log_submit_job_request(self, mock_log: MagicMock):
         """Tests log_submit_job_request"""
-        content = {
-            "upload_jobs": [
-                {"acq_datetime": "2026-10-10T00:01:02", "subject_id": "123456"}
-            ]
-        }
-        log_submit_job_request(
-            content=content, event_type=EventType.STAGE_START
-        )
+        content = {"upload_jobs": [{"acq_datetime": "2026-10-10T00:01:02", "subject_id": "123456"}]}
+        log_submit_job_request(content=content, event_type=EventType.STAGE_START)
         mock_log.assert_called_once_with(
             "Handling request",
             extra={
@@ -77,13 +71,12 @@ class TestCustomJsonFormatter(unittest.TestCase):
           - item2
         """
         mock_isfile.return_value = True
-        mock_file.return_value.__enter__.return_value.read.return_value = (
-            example_yaml
-        )
+        mock_file.return_value.__enter__.return_value.read.return_value = example_yaml
         importlib.reload(aind_data_transfer_service)
-        mock_logging_config.assert_called_once_with(
-            {"key": "value", "list_items": ["item1", "item2"]}
-        )
+        mock_logging_config.assert_called_once_with({
+            "key": "value",
+            "list_items": ["item1", "item2"],
+        })
         mock_log_info.assert_called_once()
 
 

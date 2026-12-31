@@ -36,17 +36,11 @@ SAMPLE_CSV = TEST_DIRECTORY / "resources" / "sample.csv"
 SAMPLE_CSV_EMPTY_ROWS = TEST_DIRECTORY / "resources" / "sample_empty_rows.csv"
 MALFORMED_SAMPLE_CSV = TEST_DIRECTORY / "resources" / "sample_malformed.csv"
 SAMPLE_XLSX = TEST_DIRECTORY / "resources" / "sample.xlsx"
-SAMPLE_XLSX_EMPTY_ROWS = (
-    TEST_DIRECTORY / "resources" / "sample_empty_rows.xlsx"
-)
+SAMPLE_XLSX_EMPTY_ROWS = TEST_DIRECTORY / "resources" / "sample_empty_rows.xlsx"
 MALFORMED_SAMPLE_XLSX = TEST_DIRECTORY / "resources" / "sample_malformed.xlsx"
 NEW_SAMPLE_CSV = TEST_DIRECTORY / "resources" / "new_sample.csv"
-MALFORMED_SAMPLE_CSV_2 = (
-    TEST_DIRECTORY / "resources" / "sample_malformed_2.csv"
-)
-SAMPLE_CSV_EMPTY_ROWS_2 = (
-    TEST_DIRECTORY / "resources" / "sample_empty_rows_2.csv"
-)
+MALFORMED_SAMPLE_CSV_2 = TEST_DIRECTORY / "resources" / "sample_malformed_2.csv"
+SAMPLE_CSV_EMPTY_ROWS_2 = TEST_DIRECTORY / "resources" / "sample_empty_rows_2.csv"
 
 
 @pytest.mark.asyncio
@@ -58,9 +52,9 @@ class TestServer:
         """Tests get_project_names method"""
         mock_response = Response()
         mock_response.status_code = 200
-        mock_response._content = json.dumps(
-            {"data": ["project_name_0", "project_name_1"]}
-        ).encode("utf-8")
+        mock_response._content = json.dumps({"data": ["project_name_0", "project_name_1"]}).encode(
+            "utf-8"
+        )
         mock_get.return_value = mock_response
         project_names = await get_project_names()
         assert ["project_name_0", "project_name_1"] == project_names
@@ -96,9 +90,7 @@ class TestServer:
         default limit and offset."""
         mock_dag_runs_response = Response()
         mock_dag_runs_response.status_code = 200
-        mock_dag_runs_response._content = json.dumps(
-            list_dag_runs_response
-        ).encode("utf-8")
+        mock_dag_runs_response._content = json.dumps(list_dag_runs_response).encode("utf-8")
         mock_post.return_value = mock_dag_runs_response
         expected_message = "Retrieved job status list from airflow"
         expected_default_params = {
@@ -169,9 +161,7 @@ class TestServer:
         response = client.get("/api/v1/get_job_status_list")
         response_content = response.json()
         # small hack to mock the date
-        response_content["data"]["params"][
-            "execution_date_gte"
-        ] = "mock_execution_date_gte"
+        response_content["data"]["params"]["execution_date_gte"] = "mock_execution_date_gte"
         assert response.status_code == 200
         assert response_content == {
             "message": expected_message,
@@ -182,10 +172,7 @@ class TestServer:
             },
         }
         mock_post.assert_called_once()
-        assert (
-            mock_post.call_args_list[0][0][0]
-            == "airflow_jobs_url/~/dagRuns/list"
-        )
+        assert mock_post.call_args_list[0][0][0] == "airflow_jobs_url/~/dagRuns/list"
         posted_body = mock_post.call_args_list[0].kwargs["json"]
         assert "execution_date_lte" not in posted_body
         assert all(v is not None for v in posted_body.values())
@@ -199,9 +186,7 @@ class TestServer:
         query_params."""
         mock_dag_runs_response = Response()
         mock_dag_runs_response.status_code = 200
-        mock_dag_runs_response._content = json.dumps(
-            list_dag_runs_response
-        ).encode("utf-8")
+        mock_dag_runs_response._content = json.dumps(list_dag_runs_response).encode("utf-8")
         mock_post.return_value = mock_dag_runs_response
         expected_message = "Retrieved job status list from airflow"
         response = client.get(
@@ -209,9 +194,9 @@ class TestServer:
             params={
                 "page_limit": 10,
                 "page_offset": 5,
-                "execution_date_gte": (
-                    datetime.now(timezone.utc) - timedelta(days=2)
-                ).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "execution_date_gte": (datetime.now(timezone.utc) - timedelta(days=2)).strftime(
+                    "%Y-%m-%dT%H:%M:%SZ"
+                ),
             },
         )
         response_content = response.json()
@@ -221,24 +206,17 @@ class TestServer:
         assert response_content["data"]["params"]["page_limit"] == 10
         assert response_content["data"]["params"]["page_offset"] == 5
         mock_post.assert_called_once()
-        assert (
-            mock_post.call_args_list[0][0][0]
-            == "airflow_jobs_url/~/dagRuns/list"
-        )
+        assert mock_post.call_args_list[0][0][0] == "airflow_jobs_url/~/dagRuns/list"
 
     @patch("httpx.AsyncClient.post")
-    async def test_get_job_status_list_validation_error(
-        self, mock_post, client, caplog
-    ):
+    async def test_get_job_status_list_validation_error(self, mock_post, client, caplog):
         """Tests get_job_status_list when query_params are invalid."""
         invalid_queries = [
             {"page_limit": "invalid", "page_offset": 5},
             {"page_limit": 5, "page_offset": "invalid"},
             {
                 "execution_date_gte": (
-                    datetime.now(timezone.utc)
-                    - timedelta(weeks=2)
-                    - timedelta(minutes=30)
+                    datetime.now(timezone.utc) - timedelta(weeks=2) - timedelta(minutes=30)
                 ).strftime("%Y-%m-%dT%H:%M:%SZ")
             },
         ]
@@ -247,10 +225,7 @@ class TestServer:
             response = client.get("/api/v1/get_job_status_list", params=query)
             response_content = response.json()
             assert response.status_code == 406
-            assert (
-                response_content["message"]
-                == "Error validating request parameters"
-            )
+            assert response_content["message"] == "Error validating request parameters"
         assert 3 == len(caplog.messages)
         mock_post.assert_not_called()
 
@@ -265,12 +240,10 @@ class TestServer:
             limit = int(kwargs["json"].get("page_limit"))
             mock_dag_runs_response = Response()
             mock_dag_runs_response.status_code = 200
-            mock_dag_runs_response._content = json.dumps(
-                {
-                    "total_entries": 300,
-                    "dag_runs": [get_dag_run_response for _ in range(limit)],
-                }
-            ).encode("utf-8")
+            mock_dag_runs_response._content = json.dumps({
+                "total_entries": 300,
+                "dag_runs": [get_dag_run_response for _ in range(limit)],
+            }).encode("utf-8")
             return mock_dag_runs_response
 
         mock_post.side_effect = mock_airflow_dags
@@ -285,24 +258,16 @@ class TestServer:
         assert len(response_content["data"]["job_status_list"]) == 500
 
     @patch("httpx.AsyncClient.post")
-    async def test_get_job_status_list_error(
-        self, mock_post: MagicMock, client, caplog
-    ):
+    async def test_get_job_status_list_error(self, mock_post: MagicMock, client, caplog):
         """Tests get_job_status_list when there is an error sending request."""
         mock_post.side_effect = Exception("mock error")
         response = client.get("/api/v1/get_job_status_list")
         response_content = response.json()
         assert response.status_code == 500
-        assert (
-            response_content["message"]
-            == "Unable to retrieve job status list from airflow"
-        )
+        assert response_content["message"] == "Unable to retrieve job status list from airflow"
         assert 2 == len(caplog.messages)
         mock_post.assert_called_once()
-        assert (
-            mock_post.call_args_list[0][0][0]
-            == "airflow_jobs_url/~/dagRuns/list"
-        )
+        assert mock_post.call_args_list[0][0][0] == "airflow_jobs_url/~/dagRuns/list"
 
     @patch("httpx.AsyncClient.get")
     async def test_get_tasks_list_query_params(
@@ -311,9 +276,9 @@ class TestServer:
         """Tests get_tasks_list gets tasks from airflow using query_params."""
         mock_task_instances_response = Response()
         mock_task_instances_response.status_code = 200
-        mock_task_instances_response._content = json.dumps(
-            list_task_instances_response
-        ).encode("utf-8")
+        mock_task_instances_response._content = json.dumps(list_task_instances_response).encode(
+            "utf-8"
+        )
         mock_get.return_value = mock_task_instances_response
         expected_message = "Retrieved job tasks list from airflow"
         expected_params = {
@@ -543,9 +508,7 @@ class TestServer:
         }
 
     @patch("httpx.AsyncClient.get")
-    async def test_get_tasks_list_validation_error(
-        self, mock_get, client, caplog
-    ):
+    async def test_get_tasks_list_validation_error(self, mock_get, client, caplog):
         """Tests get_tasks_list when query_params are invalid."""
         invalid_params = {
             "job_id": "mock_dag_run_id",
@@ -555,16 +518,11 @@ class TestServer:
         response_content = response.json()
         assert 1 == len(caplog.messages)
         assert response.status_code == 406
-        assert (
-            response_content["message"]
-            == "Error validating request parameters"
-        )
+        assert response_content["message"] == "Error validating request parameters"
         mock_get.assert_not_called()
 
     @patch("httpx.AsyncClient.get")
-    async def test_get_tasks_list_error(
-        self, mock_get: MagicMock, client, caplog
-    ):
+    async def test_get_tasks_list_error(self, mock_get: MagicMock, client, caplog):
         """Tests get_tasks_list when there is an error sending request."""
         mock_get.side_effect = Exception("mock error")
         response = client.get(
@@ -576,10 +534,7 @@ class TestServer:
         )
         response_content = response.json()
         assert response.status_code == 500
-        assert (
-            response_content["message"]
-            == "Unable to retrieve job tasks list from airflow"
-        )
+        assert response_content["message"] == "Unable to retrieve job tasks list from airflow"
         assert 1 == len(caplog.messages)
 
     @patch("httpx.AsyncClient.get")
@@ -621,9 +576,7 @@ class TestServer:
         }
 
     @patch("httpx.AsyncClient.get")
-    async def test_get_task_logs_validation_error(
-        self, mock_get, client, caplog
-    ):
+    async def test_get_task_logs_validation_error(self, mock_get, client, caplog):
         """Tests get_task_logs when query_params are invalid."""
         invalid_params = {
             "dag_id": "mock_dag_id",
@@ -634,17 +587,12 @@ class TestServer:
         response = client.get("/api/v1/get_task_logs", params=invalid_params)
         response_content = response.json()
         assert response.status_code == 406
-        assert (
-            response_content["message"]
-            == "Error validating request parameters"
-        )
+        assert response_content["message"] == "Error validating request parameters"
         assert 1 == len(caplog.messages)
         mock_get.assert_not_called()
 
     @patch("httpx.AsyncClient.get")
-    async def test_get_task_logs_error(
-        self, mock_get: MagicMock, client, caplog
-    ):
+    async def test_get_task_logs_error(self, mock_get: MagicMock, client, caplog):
         """Tests get_task_logs when there is an error sending request."""
         mock_get.side_effect = Exception("mock error")
         response = client.get(
@@ -659,10 +607,7 @@ class TestServer:
         )
         response_content = response.json()
         assert response.status_code == 500
-        assert (
-            response_content["message"]
-            == "Unable to retrieve task logs from airflow"
-        )
+        assert response_content["message"] == "Unable to retrieve task logs from airflow"
         assert 1 == len(caplog.messages)
 
     @patch("boto3.client")
@@ -672,9 +617,7 @@ class TestServer:
         """Tests list_parameters gets parameter info from aws param store."""
         mock_paginator = MagicMock()
         mock_paginator.paginate.return_value = describe_parameters_response
-        mock_ssm_client.return_value.get_paginator.return_value = (
-            mock_paginator
-        )
+        mock_ssm_client.return_value.get_paginator.return_value = mock_paginator
         expected_params = {
             "v2": [
                 {
@@ -689,8 +632,7 @@ class TestServer:
                     "job_type": "job1",
                     "last_modified": "2025-01-23T11:50:04.605000-08:00",
                     "name": (
-                        "/param_prefix/v2/job1/tasks"
-                        "/modality_transformation_settings/ecephys"
+                        "/param_prefix/v2/job1/tasks/modality_transformation_settings/ecephys"
                     ),
                     "task_id": "modality_transformation_settings",
                     "modality": "ecephys",
@@ -702,9 +644,7 @@ class TestServer:
         for version, params_list in expected_params.items():
             response = client.get(f"/api/{version}/parameters")
             mock_ssm_client.assert_called_with("ssm")
-            (mock_ssm_client.return_value.get_paginator).assert_called_with(
-                "describe_parameters"
-            )
+            (mock_ssm_client.return_value.get_paginator).assert_called_with("describe_parameters")
             expected_filter = f"/param_prefix/{version}"
             mock_paginator.paginate.assert_called_with(
                 ParameterFilters=[
@@ -724,21 +664,15 @@ class TestServer:
         assert 3 == len(caplog.messages)
 
     @patch("boto3.client")
-    async def test_get_parameter(
-        self, mock_ssm_client, client, caplog, get_parameter_response
-    ):
+    async def test_get_parameter(self, mock_ssm_client, client, caplog, get_parameter_response):
         """Tests get_parameter retrieves values from aws param store."""
-        mock_ssm_client.return_value.get_parameter.return_value = (
-            get_parameter_response
-        )
+        mock_ssm_client.return_value.get_parameter.return_value = get_parameter_response
         expected_params = {
             "v2": "/param_prefix/v2/ecephys/tasks/task1",
         }
 
         for version, param_name in expected_params.items():
-            response = client.get(
-                f"/api/{version}/parameters/job_types/" f"ecephys/tasks/task1"
-            )
+            response = client.get(f"/api/{version}/parameters/job_types/ecephys/tasks/task1")
             mock_ssm_client.assert_called_with("ssm")
             (mock_ssm_client.return_value.get_parameter).assert_called_with(
                 Name=param_name, WithDecryption=True
@@ -768,15 +702,10 @@ class TestServer:
         }
 
         for version, param_name in expected_params.items():
-            response = client.get(
-                f"/api/{version}/parameters/job_types/foo/tasks/bar"
-            )
+            response = client.get(f"/api/{version}/parameters/job_types/foo/tasks/bar")
             response_content = response.json()
             assert response.status_code == 500
-            assert (
-                response_content["message"]
-                == f"Error retrieving parameter {param_name}"
-            )
+            assert response_content["message"] == f"Error retrieving parameter {param_name}"
         assert 1, len(caplog.messages)
 
     @patch("boto3.client")
@@ -794,9 +723,7 @@ class TestServer:
         mock_param_name = "/param_prefix/ecephys/tasks/task1"
         mock_param_value = {"foo": "bar"}
         mock_session.get.return_value = mock_user
-        mock_ssm_client.return_value.put_parameter.return_value = (
-            put_parameter_response
-        )
+        mock_ssm_client.return_value.put_parameter.return_value = put_parameter_response
         response = client.put(
             "/api/v1/parameters/job_types/ecephys/tasks/task1",
             json=mock_param_value,
@@ -833,11 +760,9 @@ class TestServer:
         mock_param_name = f"/param_prefix/v2/ecephys/tasks/{task}/ecephys"
         mock_param_value = {"foo": "bar"}
         mock_session.get.return_value = mock_user
-        mock_ssm_client.return_value.put_parameter.return_value = (
-            put_parameter_response
-        )
+        mock_ssm_client.return_value.put_parameter.return_value = put_parameter_response
         response = client.put(
-            f"/api/v2/parameters/job_types/ecephys/tasks/{task}" f"/ecephys",
+            f"/api/v2/parameters/job_types/ecephys/tasks/{task}/ecephys",
             json=mock_param_value,
         )
         mock_session.get.assert_called_with("user")
@@ -916,9 +841,7 @@ class TestServer:
         }
         mock_param_value = {"foo": "bar"}
         mock_session.get.return_value = {"name": "test", "email": "test"}
-        mock_ssm_client.return_value.put_parameter.return_value = (
-            put_parameter_response
-        )
+        mock_ssm_client.return_value.put_parameter.return_value = put_parameter_response
         mock_ssm_client.return_value.put_parameter.side_effect = ClientError(
             {
                 "Error": {
@@ -930,14 +853,11 @@ class TestServer:
         )
         for version, param_name in mock_params.items():
             response = client.put(
-                f"/api/{version}/parameters/job_types/ecephys/tasks" f"/task1",
+                f"/api/{version}/parameters/job_types/ecephys/tasks/task1",
                 json=mock_param_value,
             )
             assert response.status_code == 500
-            assert (
-                response.json()["message"]
-                == f"Error setting parameter {param_name}"
-            )
+            assert response.json()["message"] == f"Error setting parameter {param_name}"
         assert (
             "An error occurred"
             " (ParameterMaxVersionLimitExceeded) when calling the"
@@ -966,9 +886,7 @@ class TestServer:
         """Tests that job tasks table renders as expected."""
         mock_response = Response()
         mock_response.status_code = 200
-        mock_response._content = json.dumps(
-            list_task_instances_response
-        ).encode("utf-8")
+        mock_response._content = json.dumps(list_task_instances_response).encode("utf-8")
         mock_get.return_value = mock_response
 
         response = client.get(
@@ -981,15 +899,11 @@ class TestServer:
         assert "Try Number" in response.text
 
     @patch("httpx.AsyncClient.get")
-    async def test_tasks_table_failure(
-        self, mock_get: MagicMock, client, caplog
-    ):
+    async def test_tasks_table_failure(self, mock_get: MagicMock, client, caplog):
         """Tests that job status table renders error message from airflow."""
         mock_response = Response()
         mock_response.status_code = 500
-        mock_response._content = json.dumps(
-            {"message": "test airflow error"}
-        ).encode("utf-8")
+        mock_response._content = json.dumps({"message": "test airflow error"}).encode("utf-8")
         mock_get.return_value = mock_response
         response = client.get(
             "/job_tasks_table",
@@ -1031,9 +945,7 @@ class TestServer:
         """Tests that task logs page renders error message from airflow."""
         mock_response = Response()
         mock_response.status_code = 500
-        mock_response._content = json.dumps(
-            {"message": "test airflow error"}
-        ).encode("utf-8")
+        mock_response._content = json.dumps({"message": "test airflow error"}).encode("utf-8")
         mock_get.return_value = mock_response
         response = client.get(
             "/task_logs",
@@ -1055,26 +967,17 @@ class TestServer:
 
         response = client.get("/api/job_upload_template")
         assert 0 == len(caplog.messages)
-        expected_file_stream = (
-            JobUploadTemplate.create_excel_sheet_filestream()
-        )
+        expected_file_stream = JobUploadTemplate.create_excel_sheet_filestream()
         expected_streaming_response = StreamingResponse(
             BytesIO(expected_file_stream.getvalue()),
-            media_type=(
-                "application/"
-                "vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            ),
+            media_type=("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
             headers={
-                "Content-Disposition": (
-                    f"attachment; filename={JobUploadTemplate.FILE_NAME}"
-                )
+                "Content-Disposition": (f"attachment; filename={JobUploadTemplate.FILE_NAME}")
             },
             status_code=200,
         )
 
-        assert expected_streaming_response.headers.items() == list(
-            response.headers.items()
-        )
+        assert expected_streaming_response.headers.items() == list(response.headers.items())
         assert 200 == response.status_code
 
     async def test_job_params(self, client, caplog):
@@ -1136,8 +1039,8 @@ class TestServer:
         self, mock_job_template: MagicMock, client, caplog
     ):
         """Tests that download invalid job template returns errors."""
-        mock_job_template.create_excel_sheet_filestream.side_effect = (
-            Exception("mock invalid job template")
+        mock_job_template.create_excel_sheet_filestream.side_effect = Exception(
+            "mock invalid job template"
         )
 
         response = client.get("/api/job_upload_template")
@@ -1179,9 +1082,7 @@ class TestServer:
         assert 1 == len(caplog.messages)
 
     @patch("aind_data_transfer_service.server.get_project_names")
-    async def test_validate_v2_null_csv(
-        self, mock_get_project_names: MagicMock, client, caplog
-    ):
+    async def test_validate_v2_null_csv(self, mock_get_project_names: MagicMock, client, caplog):
         """Tests that invalid file type returns FileNotFoundError"""
         mock_get_project_names.return_value = [
             "Ephys Platform",
@@ -1344,17 +1245,13 @@ class TestServer:
         mock_get_airflow_jobs.return_value = (0, list())
         mock_response = Response()
         mock_response.status_code = 200
-        mock_response._content = json.dumps({"message": "sent"}).encode(
-            "utf-8"
-        )
+        mock_response._content = json.dumps({"message": "sent"}).encode("utf-8")
         mock_post.return_value = mock_response
         job_request_v2 = SubmitJobRequestV2(
             upload_jobs=[example_configs_v2], user_email="abc@example.com"
         )
         request_json_v2 = job_request_v2.model_dump(mode="json")
-        submit_job_response = client.post(
-            url="/api/v2/submit_jobs", json=request_json_v2
-        )
+        submit_job_response = client.post(url="/api/v2/submit_jobs", json=request_json_v2)
         assert 200 == submit_job_response.status_code
         mock_get_job_types.assert_called_once_with("v2")
         mock_get_airflow_jobs.assert_called_once()
@@ -1381,18 +1278,14 @@ class TestServer:
         mock_get_airflow_jobs.return_value = (0, list())
         mock_response = Response()
         mock_response.status_code = 500
-        mock_response._content = json.dumps({"message": "sent"}).encode(
-            "utf-8"
-        )
+        mock_response._content = json.dumps({"message": "sent"}).encode("utf-8")
         mock_post.return_value = mock_response
         job_request_v2 = SubmitJobRequestV2(
             upload_jobs=[example_configs_v2],
             user_email="abc@example.com",
         )
         request_json_v2 = job_request_v2.model_dump(mode="json")
-        submit_job_response = client.post(
-            url="/api/v2/submit_jobs", json=request_json_v2
-        )
+        submit_job_response = client.post(url="/api/v2/submit_jobs", json=request_json_v2)
         assert 500 == submit_job_response.status_code
         mock_get_job_types.assert_called_once_with("v2")
         mock_get_airflow_jobs.assert_called_once()
@@ -1448,9 +1341,7 @@ class TestServer:
                 },
             ],
         }
-        submit_job_response = client.post(
-            url="/api/v2/submit_jobs", json=request_json_v2
-        )
+        submit_job_response = client.post(url="/api/v2/submit_jobs", json=request_json_v2)
         assert 500 == submit_job_response.status_code
         assert 6 == len(caplog.messages)
         mock_get_job_types.assert_called_once_with("v2")
@@ -1479,9 +1370,7 @@ class TestServer:
 
         mock_response = Response()
         mock_response.status_code = 200
-        mock_response._content = json.dumps({"message": "sent"}).encode(
-            "utf-8"
-        )
+        mock_response._content = json.dumps({"message": "sent"}).encode("utf-8")
         mock_post.return_value = mock_response
 
         job_request_v2 = SubmitJobRequestV2(
@@ -1489,9 +1378,7 @@ class TestServer:
             user_email="abc@example.com",
         )
         post_request_content_v2 = job_request_v2.model_dump(mode="json")
-        submit_job_response = client.post(
-            url="/api/v2/submit_jobs", json=post_request_content_v2
-        )
+        submit_job_response = client.post(url="/api/v2/submit_jobs", json=post_request_content_v2)
         assert 200 == submit_job_response.status_code
         assert 5 == len(caplog.messages)
         mock_get_job_types.assert_called_once_with("v2")
@@ -1530,10 +1417,7 @@ class TestServer:
         assert 200 == response.status_code
         assert "Valid model" == response_json["message"]
         assert post_request_content == response_json["data"]["model_json"]
-        assert (
-            aind_data_transfer_service_version
-            == response_json["data"]["version"]
-        )
+        assert aind_data_transfer_service_version == response_json["data"]["version"]
         mock_get_airflow_jobs.assert_called_once()
         mock_get_job_types.assert_called_once_with("v2")
         assert 1 == mock_get_project_names.call_count
@@ -1560,13 +1444,8 @@ class TestServer:
         assert 406 == response.status_code
         assert "There were validation errors" == response_json["message"]
         assert content == response_json["data"]["model_json"]
-        assert (
-            aind_data_transfer_service_version
-            == response_json["data"]["version"]
-        )
-        assert (
-            f"There were validation errors processing {content}" in caplog.text
-        )
+        assert aind_data_transfer_service_version == response_json["data"]["version"]
+        assert f"There were validation errors processing {content}" in caplog.text
         mock_get_airflow_jobs.assert_called_once()
         mock_get_job_types.assert_called_once_with("v2")
         assert 1 == mock_get_project_names.call_count
@@ -1599,9 +1478,7 @@ class TestServer:
         }
         mock_dag_runs_response = Response()
         mock_dag_runs_response.status_code = 200
-        mock_dag_runs_response._content = json.dumps(airflow_response).encode(
-            "utf-8"
-        )
+        mock_dag_runs_response._content = json.dumps(airflow_response).encode("utf-8")
         mock_post.return_value = mock_dag_runs_response
         # now submit same job again
         resp = client.post("/api/v2/validate_json", json=job_request)
@@ -1609,8 +1486,7 @@ class TestServer:
         assert 406 == resp.status_code
         assert "There were validation errors" == resp_json["message"]
         assert (
-            "Job is already running/queued for "
-            "ecephys_690165_2024-02-19_11-25-17"
+            "Job is already running/queued for ecephys_690165_2024-02-19_11-25-17"
         ) in resp_json["data"]["errors"]
         assert "There were validation errors processing" in caplog.text
 
@@ -1642,10 +1518,7 @@ class TestServer:
         assert "There was an internal server error" == response_json["message"]
         assert {"foo": "bar"} == response_json["data"]["model_json"]
         assert "('Unknown error',)" == response_json["data"]["errors"]
-        assert (
-            aind_data_transfer_service_version
-            == response_json["data"]["version"]
-        )
+        assert aind_data_transfer_service_version == response_json["data"]["version"]
         mock_model_validate_json.assert_called()
         assert "Unknown error" in caplog.text
         mock_get_airflow_jobs.assert_called_once()
@@ -1672,18 +1545,14 @@ class TestServer:
                 status_code=200,
             )
         )
-        mock_secrets_client.return_value.get_secret_value.return_value = (
-            get_secrets_response
-        )
+        mock_secrets_client.return_value.get_secret_value.return_value = get_secrets_response
         response = client.get("/login")
         assert response.status_code == 200
         assert 0 == len(caplog.messages)
 
     @patch("aind_data_transfer_service.server.RedirectResponse")
     @patch("fastapi.Request.session")
-    async def test_logout(
-        self, mock_session: MagicMock, mock_redirect: MagicMock, client, caplog
-    ):
+    async def test_logout(self, mock_session: MagicMock, mock_redirect: MagicMock, client, caplog):
         """Tests logout clears user from session and redirects to index."""
         expected_user = {"name": "test_user", "email": "test_email"}
         mock_session.get.return_value = expected_user
@@ -1710,9 +1579,7 @@ class TestServer:
         mock_set_oauth.return_value.azure.authorize_access_token = AsyncMock(
             return_value={"userinfo": {"some_user": "info"}}
         )
-        mock_secrets_client.return_value.get_secret_value.return_value = (
-            get_secrets_response
-        )
+        mock_secrets_client.return_value.get_secret_value.return_value = get_secrets_response
         response = client.get("/auth")
         mock_oauth = mock_set_oauth.return_value
         mock_azure = mock_oauth.azure
@@ -1734,9 +1601,7 @@ class TestServer:
         mock_set_oauth.return_value.azure.authorize_access_token = AsyncMock(
             side_effect=OAuthError("Error Logging In")
         )
-        mock_secrets_client.return_value.get_secret_value.return_value = (
-            get_secrets_response
-        )
+        mock_secrets_client.return_value.get_secret_value.return_value = get_secrets_response
         response = client.get("/auth")
         expected_response = {
             "message": "Error Logging In",
@@ -1760,15 +1625,11 @@ class TestServer:
         mock_set_oauth.return_value.azure.authorize_access_token = AsyncMock(
             return_value={"invalid": {"some_user": "info"}}
         )
-        mock_secrets_client.return_value.get_secret_value.return_value = (
-            get_secrets_response
-        )
+        mock_secrets_client.return_value.get_secret_value.return_value = get_secrets_response
         response = client.get("/auth")
         expected_response = {
             "message": "Error Logging In",
-            "data": {
-                "error": "ValueError('User info not found in access token.',)"
-            },
+            "data": {"error": "ValueError('User info not found in access token.',)"},
         }
         assert 0 == len(caplog.messages)
         assert response.status_code == 500
@@ -1791,9 +1652,7 @@ class TestServer:
             "dag_id": "transform_and_upload_v2",
             "dag_run_id": "manual__2025-11-08T18:20:55.367146+00:00",
         }
-        cancel_job_response = client.post(
-            url="/api/v2/cancel_job", json=request_json
-        )
+        cancel_job_response = client.post(url="/api/v2/cancel_job", json=request_json)
         assert 200 == cancel_job_response.status_code
         mock_patch.assert_called_with(
             url=(
@@ -1832,9 +1691,7 @@ class TestServer:
             "dag_run_id": "manual__2025-11-08T18:20:55.367146+00:00",
         }
 
-        cancel_job_response = client.post(
-            url="/api/v2/cancel_job", json=request_json
-        )
+        cancel_job_response = client.post(url="/api/v2/cancel_job", json=request_json)
         assert 500 == cancel_job_response.status_code
         assert "Error canceling job." == cancel_job_response.json()["message"]
         mock_patch.assert_called_with(

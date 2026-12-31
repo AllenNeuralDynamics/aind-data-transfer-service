@@ -58,9 +58,7 @@ from aind_data_transfer_service.models.internal import (
     JobTasks,
 )
 
-template_directory = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "templates")
-)
+template_directory = os.path.abspath(os.path.join(os.path.dirname(__file__), "templates"))
 templates = Jinja2Templates(directory=template_directory)
 
 # TODO: Add server configs model
@@ -162,9 +160,7 @@ async def get_project_names() -> List[str]:
 def set_oauth() -> OAuth:
     """Set up OAuth for the service"""
     secrets_client = boto3.client("secretsmanager")
-    secret_response = secrets_client.get_secret_value(
-        SecretId=os.getenv("AIND_SSO_SECRET_NAME")
-    )
+    secret_response = secrets_client.get_secret_value(SecretId=os.getenv("AIND_SSO_SECRET_NAME"))
     secret_value = json.loads(secret_response["SecretString"])
     for secrets in secret_value:
         os.environ[secrets] = secret_value[secrets]
@@ -221,9 +217,7 @@ def get_parameter_infos(version: Optional[str] = None) -> List[JobParamInfo]:
 def get_parameter_value(param_name: str) -> dict:
     """Get a parameter value from AWS param store based on parameter name"""
     ssm_client = boto3.client("ssm")
-    param_response = ssm_client.get_parameter(
-        Name=param_name, WithDecryption=True
-    )
+    param_response = ssm_client.get_parameter(Name=param_name, WithDecryption=True)
     param_value = json.loads(param_response["Parameter"]["Value"])
     return param_value
 
@@ -263,15 +257,12 @@ async def get_airflow_jobs(
         response = await client.post(url, json=request_body, timeout=120)
         response.raise_for_status()
         response_jobs = response.json()
-        dag_runs = AirflowDagRunsResponse.model_validate_json(
-            json.dumps(response_jobs)
-        )
+        dag_runs = AirflowDagRunsResponse.model_validate_json(json.dumps(response_jobs))
         if get_confs:
             jobs_list_x = [d.conf for d in dag_runs.dag_runs if d.conf]
         else:
             jobs_list_x = [
-                JobStatus.from_airflow_dag_run(d).model_dump(mode="json")
-                for d in dag_runs.dag_runs
+                JobStatus.from_airflow_dag_run(d).model_dump(mode="json") for d in dag_runs.dag_runs
             ]
         total_entries_x = dag_runs.total_entries
         return (total_entries_x, jobs_list_x)
@@ -342,9 +333,7 @@ async def validate_json_v2(request: Request):
             "current_jobs": current_jobs,
         }
         with validation_context(context):
-            validated_model = SubmitJobRequestV2.model_validate_json(
-                json.dumps(content)
-            )
+            validated_model = SubmitJobRequestV2.model_validate_json(json.dumps(content))
         validated_content = json.loads(
             validated_model.model_dump_json(warnings=False, exclude_none=True)
         )
@@ -393,9 +382,7 @@ async def submit_jobs_v2(request: Request):
     logging.info("Received request to submit jobs v2")
     content = await request.json()
     try:
-        log_submit_job_request(
-            content=content, event_type=EventType.STAGE_START
-        )
+        log_submit_job_request(content=content, event_type=EventType.STAGE_START)
         params = AirflowDagRunsRequestParameters(
             dag_ids=["transform_and_upload_v2", "run_list_of_jobs"],
             states=["running", "queued"],
@@ -412,18 +399,12 @@ async def submit_jobs_v2(request: Request):
         }
         with validation_context(context):
             model = SubmitJobRequestV2.model_validate_json(json.dumps(content))
-        full_content = json.loads(
-            model.model_dump_json(warnings=False, exclude_none=True)
-        )
-        logging.info(
-            f"Valid request detected. Sending list of jobs. "
-            f"dag_id: {model.dag_id}"
-        )
+        full_content = json.loads(model.model_dump_json(warnings=False, exclude_none=True))
+        logging.info(f"Valid request detected. Sending list of jobs. dag_id: {model.dag_id}")
         total_jobs = len(model.upload_jobs)
         for job_index, job in enumerate(model.upload_jobs, 1):
             logging.info(
-                f"{job.job_type}, {job.s3_prefix} sending to airflow. "
-                f"{job_index} of {total_jobs}."
+                f"{job.job_type}, {job.s3_prefix} sending to airflow. {job_index} of {total_jobs}."
             )
 
         async with AsyncClient(
@@ -440,9 +421,7 @@ async def submit_jobs_v2(request: Request):
         response.raise_for_status()
         status_code = response.status_code
         response_json = response.json()
-        log_submit_job_request(
-            content=content, event_type=EventType.STAGE_COMPLETE
-        )
+        log_submit_job_request(content=content, event_type=EventType.STAGE_COMPLETE)
         return JSONResponse(
             status_code=status_code,
             content={
@@ -452,9 +431,7 @@ async def submit_jobs_v2(request: Request):
         )
     except ValidationError as e:
         logging.warning(f"There were validation errors processing {content}")
-        log_submit_job_request(
-            content=content, event_type=EventType.STAGE_FAILURE
-        )
+        log_submit_job_request(content=content, event_type=EventType.STAGE_FAILURE)
         return JSONResponse(
             status_code=406,
             content={
@@ -464,9 +441,7 @@ async def submit_jobs_v2(request: Request):
         )
     except Exception as e:
         logging.exception(e, exc_info=True)
-        log_submit_job_request(
-            content=content, event_type=EventType.STAGE_FAILURE
-        )
+        log_submit_job_request(content=content, event_type=EventType.STAGE_FAILURE)
         return JSONResponse(
             status_code=500,
             content={
@@ -480,9 +455,7 @@ async def get_job_status_list(request: Request):
     """Get status of jobs using input query params."""
 
     try:
-        params = AirflowDagRunsRequestParameters.from_query_params(
-            request.query_params
-        )
+        params = AirflowDagRunsRequestParameters.from_query_params(request.query_params)
         params_dict = json.loads(params.model_dump_json(exclude_none=True))
         airflow_semaphore = request.app.state.get_job_status_list_semaphore
         async with airflow_semaphore:
@@ -497,9 +470,7 @@ async def get_job_status_list(request: Request):
             "job_status_list": job_status_list,
         }
     except ValidationError as e:
-        logging.warning(
-            f"There was a validation error process job_status list: {e}"
-        )
+        logging.warning(f"There was a validation error process job_status list: {e}")
         status_code = 406
         message = "Error validating request parameters"
         data = {"errors": json.loads(e.json())}
@@ -521,9 +492,7 @@ async def get_tasks_list(request: Request):
     """Get list of task instances given dag id and job id."""
     try:
         url = os.getenv("AIND_AIRFLOW_SERVICE_JOBS_URL", "").strip("/")
-        params = AirflowTaskInstancesRequestParameters.from_query_params(
-            request.query_params
-        )
+        params = AirflowTaskInstancesRequestParameters.from_query_params(request.query_params)
         params_dict = json.loads(params.model_dump_json())
         async with AsyncClient(
             auth=(
@@ -532,10 +501,7 @@ async def get_tasks_list(request: Request):
             )
         ) as async_client:
             response_tasks = await async_client.get(
-                url=(
-                    f"{url}/{params.dag_id}/dagRuns/{params.dag_run_id}/"
-                    "taskInstances"
-                ),
+                url=(f"{url}/{params.dag_id}/dagRuns/{params.dag_run_id}/taskInstances"),
             )
             status_code = response_tasks.status_code
             response_json = response_tasks.json()
@@ -544,19 +510,14 @@ async def get_tasks_list(request: Request):
                 json.dumps(response_json)
             )
             job_tasks_list = sorted(
-                [
-                    JobTasks.from_airflow_task_instance(t)
-                    for t in task_instances.task_instances
-                ],
+                [JobTasks.from_airflow_task_instance(t) for t in task_instances.task_instances],
                 key=lambda t: (t.priority_weight, t.map_index),
             )
             message = "Retrieved job tasks list from airflow"
             data = {
                 "params": params_dict,
                 "total_entries": task_instances.total_entries,
-                "job_tasks_list": [
-                    json.loads(t.model_dump_json()) for t in job_tasks_list
-                ],
+                "job_tasks_list": [json.loads(t.model_dump_json()) for t in job_tasks_list],
             }
         else:
             message = "Error retrieving job tasks list from airflow"
@@ -587,9 +548,7 @@ async def get_task_logs(request: Request):
     """Get task logs given dag id, job id, task id, and task try number."""
     try:
         url = os.getenv("AIND_AIRFLOW_SERVICE_JOBS_URL", "").strip("/")
-        params = AirflowTaskInstanceLogsRequestParameters.from_query_params(
-            request.query_params
-        )
+        params = AirflowTaskInstanceLogsRequestParameters.from_query_params(request.query_params)
         params_dict = json.loads(params.model_dump_json())
         params_full = dict(params)
         async with AsyncClient(
@@ -640,12 +599,10 @@ async def index(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="index.html",
-        context=(
-            {
-                "user_signed_in": user is not None,
-                "project_names_url": project_names_url,
-            }
-        ),
+        context=({
+            "user_signed_in": user is not None,
+            "project_names_url": project_names_url,
+        }),
     )
 
 
@@ -657,15 +614,13 @@ async def job_tasks_table(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="job_tasks_table.html",
-        context=(
-            {
-                "status_code": response_tasks.status_code,
-                "message": response_tasks_json.get("message"),
-                "errors": data.get("errors", []),
-                "total_entries": data.get("total_entries", 0),
-                "job_tasks_list": data.get("job_tasks_list", []),
-            }
-        ),
+        context=({
+            "status_code": response_tasks.status_code,
+            "message": response_tasks_json.get("message"),
+            "errors": data.get("errors", []),
+            "total_entries": data.get("total_entries", 0),
+            "job_tasks_list": data.get("job_tasks_list", []),
+        }),
     )
 
 
@@ -677,14 +632,12 @@ async def task_logs(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="task_logs.html",
-        context=(
-            {
-                "status_code": response_tasks.status_code,
-                "message": response_tasks_json.get("message"),
-                "errors": data.get("errors", []),
-                "logs": data.get("logs"),
-            }
-        ),
+        context=({
+            "status_code": response_tasks.status_code,
+            "message": response_tasks_json.get("message"),
+            "errors": data.get("errors", []),
+            "logs": data.get("logs"),
+        }),
     )
 
 
@@ -695,13 +648,11 @@ async def jobs(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="job_status.html",
-        context=(
-            {
-                "user_signed_in": user is not None,
-                "project_names_url": project_names_url,
-                "dag_ids": dag_ids,
-            }
-        ),
+        context=({
+            "user_signed_in": user is not None,
+            "project_names_url": project_names_url,
+            "dag_ids": dag_ids,
+        }),
     )
 
 
@@ -711,17 +662,13 @@ async def job_params(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="job_params.html",
-        context=(
-            {
-                "user_signed_in": user is not None,
-                "project_names_url": os.getenv(
-                    "AIND_METADATA_SERVICE_PROJECT_NAMES_URL"
-                ),
-                "default_version": "v2",
-                "modalities": JobParamInfo._MODALITIES_LIST,
-                "modality_tasks": JobParamInfo._MODALITY_TASKS,
-            }
-        ),
+        context=({
+            "user_signed_in": user is not None,
+            "project_names_url": os.getenv("AIND_METADATA_SERVICE_PROJECT_NAMES_URL"),
+            "default_version": "v2",
+            "modalities": JobParamInfo._MODALITIES_LIST,
+            "modality_tasks": JobParamInfo._MODALITY_TASKS,
+        }),
     )
 
 
@@ -732,14 +679,9 @@ async def download_job_template(_: Request):
         xl_io = JobUploadTemplate.create_excel_sheet_filestream()
         return StreamingResponse(
             io.BytesIO(xl_io.getvalue()),
-            media_type=(
-                "application/"
-                "vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            ),
+            media_type=("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
             headers={
-                "Content-Disposition": (
-                    f"attachment; filename={JobUploadTemplate.FILE_NAME}"
-                )
+                "Content-Disposition": (f"attachment; filename={JobUploadTemplate.FILE_NAME}")
             },
             status_code=200,
         )
@@ -824,14 +766,10 @@ async def put_parameter(request: Request):
             version=param_info.version,
         )
         # update param store
-        logging.info(
-            f"Received request from {user} to set parameter {param_name}"
-        )
+        logging.info(f"Received request from {user} to set parameter {param_name}")
         param_value = await request.json()
         logging.info(f"Setting parameter {param_name} to {param_value}")
-        result = put_parameter_value(
-            param_name=param_name, param_value=param_value
-        )
+        result = put_parameter_value(param_name=param_name, param_value=param_value)
         logging.info(result)
         return JSONResponse(
             content={
@@ -866,14 +804,12 @@ async def admin(request: Request):
         return templates.TemplateResponse(
             request=request,
             name="admin.html",
-            context=(
-                {
-                    "user_signed_in": user is not None,
-                    "user_name": user.get("name", "unknown"),
-                    "user_email": user.get("email", "unknown"),
-                    "project_names_url": project_names_url,
-                }
-            ),
+            context=({
+                "user_signed_in": user is not None,
+                "user_name": user.get("name", "unknown"),
+                "user_email": user.get("email", "unknown"),
+                "project_names_url": project_names_url,
+            }),
         )
     return RedirectResponse(url="/login")
 
@@ -939,9 +875,7 @@ async def cancel_job(request: Request):
                 url=cancel_dag_url, json={"state": "failed"}
             )
             cancel_dag_response.raise_for_status()
-            cancel_slurm_jobs_url = (
-                f"{airflow_url}/{cancel_slurm_jobs_DAG_ID}/dagRuns"
-            )
+            cancel_slurm_jobs_url = f"{airflow_url}/{cancel_slurm_jobs_DAG_ID}/dagRuns"
             cancel_slurm_jobs_response = await async_client.post(
                 url=cancel_slurm_jobs_url,
                 json={
@@ -981,9 +915,7 @@ routes = [
     Route("/api/v1/get_tasks_list", endpoint=get_tasks_list, methods=["GET"]),
     Route("/api/v1/get_task_logs", endpoint=get_task_logs, methods=["GET"]),
     Route("/api/v2/validate_csv", endpoint=validate_csv, methods=["POST"]),
-    Route(
-        "/api/v2/validate_json", endpoint=validate_json_v2, methods=["POST"]
-    ),
+    Route("/api/v2/validate_json", endpoint=validate_json_v2, methods=["POST"]),
     Route("/api/v2/submit_jobs", endpoint=submit_jobs_v2, methods=["POST"]),
     Route("/api/v2/cancel_job", endpoint=cancel_job, methods=["POST"]),
     Route("/api/v2/parameters", endpoint=list_parameters_v2, methods=["GET"]),
@@ -993,20 +925,17 @@ routes = [
         methods=["GET"],
     ),
     Route(
-        "/api/v2/parameters/job_types/{job_type:str}/tasks/{task_id:str}"
-        "/{modality:str}",
+        "/api/v2/parameters/job_types/{job_type:str}/tasks/{task_id:str}/{modality:str}",
         endpoint=get_parameter_v2,
         methods=["GET"],
     ),
     Route(
-        "/api/{version:str}/parameters/job_types/{job_type:str}"
-        "/tasks/{task_id:str}",
+        "/api/{version:str}/parameters/job_types/{job_type:str}/tasks/{task_id:str}",
         endpoint=put_parameter,
         methods=["PUT"],
     ),
     Route(
-        "/api/{version:str}/parameters/job_types/{job_type:str}"
-        "/tasks/{task_id:str}/{modality:str}",
+        "/api/{version:str}/parameters/job_types/{job_type:str}/tasks/{task_id:str}/{modality:str}",
         endpoint=put_parameter,
         methods=["PUT"],
     ),
@@ -1030,12 +959,8 @@ routes = [
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Init cache and add to lifespan of app"""
-    app.state.get_job_status_list_semaphore = Semaphore(
-        os.getenv("JOB_STATUS_LIST_SEMAPHORE", 2)
-    )
-    app.state.validate_airflow_semaphore = Semaphore(
-        os.getenv("VALIDATE_AIRFLOW_SEMAPHORE", 2)
-    )
+    app.state.get_job_status_list_semaphore = Semaphore(os.getenv("JOB_STATUS_LIST_SEMAPHORE", 2))
+    app.state.validate_airflow_semaphore = Semaphore(os.getenv("VALIDATE_AIRFLOW_SEMAPHORE", 2))
     # TODO: Add check
     if os.getenv("REDIS_URL") is not None:  # pragma: no cover
         redis = from_url(os.getenv("REDIS_URL"))

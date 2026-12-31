@@ -64,14 +64,10 @@ class TestJobUploadTemplate(unittest.TestCase):
             validator["column_indexes"] = []
             for r in validator["ranges"]:
                 rb = (col, *_) = range_boundaries(r)
-                self.assertTupleEqual(
-                    (col, 2, col, JobUploadTemplate._NUM_TEMPLATE_ROWS), rb
-                )
+                self.assertTupleEqual((col, 2, col, JobUploadTemplate._NUM_TEMPLATE_ROWS), rb)
                 validator["column_indexes"].append(col - 1)
             del validator["ranges"]
-        self.assertCountEqual(
-            JobUploadTemplate._get_validators(), self.template_validators
-        )
+        self.assertCountEqual(JobUploadTemplate._get_validators(), self.template_validators)
 
 
 if __name__ == "__main__":

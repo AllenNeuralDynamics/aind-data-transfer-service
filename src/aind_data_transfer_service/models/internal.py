@@ -46,8 +46,7 @@ class AirflowDagRunsRequestParameters(BaseModel):
     states: Optional[list[str]] = []
     execution_date_gte: Optional[str] = Field(
         default_factory=lambda: (
-            datetime.now(timezone.utc).replace(second=0, microsecond=0)
-            - timedelta(days=3)
+            datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(days=3)
         ).isoformat()
     )
     execution_date_lte: Optional[str] = None
@@ -62,9 +61,7 @@ class AirflowDagRunsRequestParameters(BaseModel):
         # datetime.fromisoformat does not support Z in python < 3.11
         date_to_check = execution_date_gte.replace("Z", "+00:00")
         if datetime.fromisoformat(date_to_check) < min_execution_date:
-            raise ValueError(
-                "execution_date_gte must be within the last 2 weeks"
-            )
+            raise ValueError("execution_date_gte must be within the last 2 weeks")
         return execution_date_gte
 
     @classmethod
@@ -168,9 +165,7 @@ class JobStatus(BaseModel):
         job_type = airflow_dag_run.conf.get("job_type", "")
         # v1 job_type is in CO configs
         if job_type == "":
-            job_type = airflow_dag_run.conf.get("codeocean_configs", {}).get(
-                "job_type", ""
-            )
+            job_type = airflow_dag_run.conf.get("codeocean_configs", {}).get("job_type", "")
         return cls(
             dag_id=airflow_dag_run.dag_id,
             end_time=airflow_dag_run.end_date,
@@ -206,9 +201,7 @@ class JobTasks(BaseModel):
     comment: Optional[str] = Field(None)
 
     @classmethod
-    def from_airflow_task_instance(
-        cls, airflow_task_instance: AirflowTaskInstance
-    ):
+    def from_airflow_task_instance(cls, airflow_task_instance: AirflowTaskInstance):
         """Maps the fields from an AirflowTaskInstance to this model"""
         return cls(
             dag_id=airflow_task_instance.dag_id,
@@ -229,9 +222,7 @@ class JobTasks(BaseModel):
 class JobParamInfo(BaseModel):
     """Model for job parameter info from AWS Parameter Store"""
 
-    _MODALITIES_LIST: ClassVar[list[str]] = list(
-        Modality.abbreviation_map.keys()
-    )
+    _MODALITIES_LIST: ClassVar[list[str]] = list(Modality.abbreviation_map.keys())
     _MODALITY_TASKS: ClassVar[list[str]] = [
         "modality_transformation_settings",
         "codeocean_pipeline_settings",
@@ -275,10 +266,7 @@ class JobParamInfo(BaseModel):
     def get_parameter_regex(version: Optional[str] = None) -> str:
         """Create the regex pattern to match the parameter name"""
         prefix = os.getenv("AIND_AIRFLOW_PARAM_PREFIX")
-        regex = (
-            "(?P<job_type>[^/]+)/tasks/(?P<task_id>[^/]+)"
-            "(?:/(?P<modality>[^/]+))?"
-        )
+        regex = "(?P<job_type>[^/]+)/tasks/(?P<task_id>[^/]+)(?:/(?P<modality>[^/]+))?"
         return f"{prefix}/{version}/{regex}"
 
     @staticmethod

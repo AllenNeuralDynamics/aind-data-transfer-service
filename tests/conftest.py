@@ -14,9 +14,7 @@ from fastapi.testclient import TestClient
 from aind_data_transfer_service.configs.platforms_v1 import Platform
 from aind_data_transfer_service.models.core import Task, UploadJobConfigsV2
 
-patch(
-    "fastapi_cache.decorator.cache", lambda *args, **kwargs: lambda f: f
-).start()
+patch("fastapi_cache.decorator.cache", lambda *args, **kwargs: lambda f: f).start()
 
 TEST_DIRECTORY = Path(os.path.dirname(os.path.realpath(__file__)))
 RESOURCES_DIR = TEST_DIRECTORY / "resources"
