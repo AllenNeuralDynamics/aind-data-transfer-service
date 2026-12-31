@@ -15,20 +15,20 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.testclient import TestClient
 from requests import Response
 
-from aind_data_transfer_service import (
+from aind_data_transfer_service_server import (
     __version__ as aind_data_transfer_service_version,
 )
-from aind_data_transfer_service.configs.job_upload_template import (
+from aind_data_transfer_service_server.configs.job_upload_template import (
     JobUploadTemplate,
 )
-from aind_data_transfer_service.models.core import (
+from aind_data_transfer_service_server.models.core import (
     SubmitJobRequestV2,
     UploadJobConfigsV2,
 )
-from aind_data_transfer_service.models.internal import (
+from aind_data_transfer_service_server.models.internal import (
     JobParamInfo,
 )
-from aind_data_transfer_service.server import (
+from aind_data_transfer_service_server.server import (
     get_job_types,
     get_project_names,
 )
@@ -62,7 +62,7 @@ class TestServer:
         project_names = await get_project_names()
         assert ["project_name_0", "project_name_1"] == project_names
 
-    @patch("aind_data_transfer_service.server.get_parameter_infos")
+    @patch("aind_data_transfer_service_server.server.get_parameter_infos")
     async def test_get_job_types(self, mock_get_parameter_infos: MagicMock) -> None:
         """Tests get_job_types method."""
         tasks = [
@@ -1073,7 +1073,7 @@ class TestServer:
         assert "local user" in response.text
 
     @patch("fastapi.Request.session")
-    @patch("aind_data_transfer_service.server.RedirectResponse")
+    @patch("aind_data_transfer_service_server.server.RedirectResponse")
     async def test_admin_unauthenticated(
         self,
         mock_redirect_response: MagicMock,
@@ -1096,7 +1096,7 @@ class TestServer:
         assert 0 == len(caplog.messages)
         assert response.status_code == 307
 
-    @patch("aind_data_transfer_service.server.JobUploadTemplate")
+    @patch("aind_data_transfer_service_server.server.JobUploadTemplate")
     async def test_download_invalid_job_template(
         self, mock_job_template: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -1114,9 +1114,9 @@ class TestServer:
         assert expected_response == response.json()
         assert 1 == len(caplog.messages)
 
-    @patch("aind_data_transfer_service.server.get_airflow_jobs")
-    @patch("aind_data_transfer_service.server.get_job_types")
-    @patch("aind_data_transfer_service.server.get_project_names")
+    @patch("aind_data_transfer_service_server.server.get_airflow_jobs")
+    @patch("aind_data_transfer_service_server.server.get_job_types")
+    @patch("aind_data_transfer_service_server.server.get_project_names")
     async def test_validate_v2_csv(
         self,
         mock_get_project_names: MagicMock,
@@ -1143,7 +1143,7 @@ class TestServer:
         assert 200 == response.status_code
         assert 1 == len(caplog.messages)
 
-    @patch("aind_data_transfer_service.server.get_project_names")
+    @patch("aind_data_transfer_service_server.server.get_project_names")
     async def test_validate_v2_null_csv(
         self,
         mock_get_project_names: MagicMock,
@@ -1164,9 +1164,9 @@ class TestServer:
         assert ["Invalid input file type"] == response.json()["data"]["errors"]
         assert 1 == len(caplog.messages)
 
-    @patch("aind_data_transfer_service.server.get_airflow_jobs")
-    @patch("aind_data_transfer_service.server.get_job_types")
-    @patch("aind_data_transfer_service.server.get_project_names")
+    @patch("aind_data_transfer_service_server.server.get_airflow_jobs")
+    @patch("aind_data_transfer_service_server.server.get_job_types")
+    @patch("aind_data_transfer_service_server.server.get_project_names")
     async def test_validate_v2_malformed_xlsx(
         self,
         mock_get_project_names: MagicMock,
@@ -1191,9 +1191,9 @@ class TestServer:
         assert response.status_code == 406
         assert 3 == len(response.json()["data"]["errors"])
 
-    @patch("aind_data_transfer_service.server.get_airflow_jobs")
-    @patch("aind_data_transfer_service.server.get_job_types")
-    @patch("aind_data_transfer_service.server.get_project_names")
+    @patch("aind_data_transfer_service_server.server.get_airflow_jobs")
+    @patch("aind_data_transfer_service_server.server.get_job_types")
+    @patch("aind_data_transfer_service_server.server.get_project_names")
     async def test_validate_v2_csv_empty_rows(
         self,
         mock_get_project_names: MagicMock,
@@ -1217,9 +1217,9 @@ class TestServer:
         assert 1 == len(caplog.messages)
         assert 200 == response.status_code
 
-    @patch("aind_data_transfer_service.server.get_airflow_jobs")
-    @patch("aind_data_transfer_service.server.get_job_types")
-    @patch("aind_data_transfer_service.server.get_project_names")
+    @patch("aind_data_transfer_service_server.server.get_airflow_jobs")
+    @patch("aind_data_transfer_service_server.server.get_job_types")
+    @patch("aind_data_transfer_service_server.server.get_project_names")
     async def test_validate_v2_malformed_csv2(
         self,
         mock_get_project_names: MagicMock,
@@ -1240,10 +1240,10 @@ class TestServer:
         assert response.status_code == 406
         assert 1 == len(caplog.messages)
 
-    @patch("aind_data_transfer_service.server.get_airflow_jobs")
-    @patch("aind_data_transfer_service.server.get_job_types")
-    @patch("aind_data_transfer_service.server.get_project_names")
-    @patch("aind_data_transfer_service.server.map_csv_row_to_job")
+    @patch("aind_data_transfer_service_server.server.get_airflow_jobs")
+    @patch("aind_data_transfer_service_server.server.get_job_types")
+    @patch("aind_data_transfer_service_server.server.get_project_names")
+    @patch("aind_data_transfer_service_server.server.map_csv_row_to_job")
     async def test_validate_v2_malformed_csv2_with_exception(
         self,
         mock_map_row_to_job: MagicMock,
@@ -1268,9 +1268,9 @@ class TestServer:
         assert 1 == len(caplog.messages)
 
     @patch("httpx.AsyncClient.post")
-    @patch("aind_data_transfer_service.server.get_airflow_jobs")
-    @patch("aind_data_transfer_service.server.get_project_names")
-    @patch("aind_data_transfer_service.server.get_job_types")
+    @patch("aind_data_transfer_service_server.server.get_airflow_jobs")
+    @patch("aind_data_transfer_service_server.server.get_project_names")
+    @patch("aind_data_transfer_service_server.server.get_job_types")
     async def test_submit_v1_v2_jobs_406(
         self,
         mock_get_job_types: MagicMock,
@@ -1293,9 +1293,9 @@ class TestServer:
         assert 1 == mock_get_project_names.call_count
 
     @patch("httpx.AsyncClient.post")
-    @patch("aind_data_transfer_service.server.get_airflow_jobs")
-    @patch("aind_data_transfer_service.server.get_project_names")
-    @patch("aind_data_transfer_service.server.get_job_types")
+    @patch("aind_data_transfer_service_server.server.get_airflow_jobs")
+    @patch("aind_data_transfer_service_server.server.get_project_names")
+    @patch("aind_data_transfer_service_server.server.get_job_types")
     async def test_submit_v1_v2_jobs_200(
         self,
         mock_get_job_types: MagicMock,
@@ -1326,9 +1326,9 @@ class TestServer:
         assert 5 == len(caplog.messages)
 
     @patch("httpx.AsyncClient.post")
-    @patch("aind_data_transfer_service.server.get_airflow_jobs")
-    @patch("aind_data_transfer_service.server.get_project_names")
-    @patch("aind_data_transfer_service.server.get_job_types")
+    @patch("aind_data_transfer_service_server.server.get_airflow_jobs")
+    @patch("aind_data_transfer_service_server.server.get_project_names")
+    @patch("aind_data_transfer_service_server.server.get_job_types")
     async def test_submit_v1_v2_jobs_500(
         self,
         mock_get_job_types: MagicMock,
@@ -1360,9 +1360,9 @@ class TestServer:
         assert 6 == len(caplog.messages)
 
     @patch("httpx.AsyncClient.post")
-    @patch("aind_data_transfer_service.server.get_airflow_jobs")
-    @patch("aind_data_transfer_service.server.get_project_names")
-    @patch("aind_data_transfer_service.server.get_job_types")
+    @patch("aind_data_transfer_service_server.server.get_airflow_jobs")
+    @patch("aind_data_transfer_service_server.server.get_project_names")
+    @patch("aind_data_transfer_service_server.server.get_job_types")
     async def test_submit_v1_v2_jobs_exception_500(
         self,
         mock_get_job_types: MagicMock,
@@ -1416,9 +1416,9 @@ class TestServer:
         assert 1 == mock_get_project_names.call_count
 
     @patch("httpx.AsyncClient.post")
-    @patch("aind_data_transfer_service.server.get_airflow_jobs")
-    @patch("aind_data_transfer_service.server.get_project_names")
-    @patch("aind_data_transfer_service.server.get_job_types")
+    @patch("aind_data_transfer_service_server.server.get_airflow_jobs")
+    @patch("aind_data_transfer_service_server.server.get_project_names")
+    @patch("aind_data_transfer_service_server.server.get_job_types")
     async def test_submit_v2_jobs_200_basic_serialization(
         self,
         mock_get_job_types: MagicMock,
@@ -1451,9 +1451,9 @@ class TestServer:
         mock_get_airflow_jobs.assert_called_once()
         assert 1 == mock_get_project_names.call_count
 
-    @patch("aind_data_transfer_service.server.get_airflow_jobs")
-    @patch("aind_data_transfer_service.server.get_job_types")
-    @patch("aind_data_transfer_service.server.get_project_names")
+    @patch("aind_data_transfer_service_server.server.get_airflow_jobs")
+    @patch("aind_data_transfer_service_server.server.get_job_types")
+    @patch("aind_data_transfer_service_server.server.get_project_names")
     async def test_validate_json(
         self,
         mock_get_project_names: MagicMock,
@@ -1488,9 +1488,9 @@ class TestServer:
         assert 1 == mock_get_project_names.call_count
         assert 3 == len(caplog.messages)
 
-    @patch("aind_data_transfer_service.server.get_airflow_jobs")
-    @patch("aind_data_transfer_service.server.get_project_names")
-    @patch("aind_data_transfer_service.server.get_job_types")
+    @patch("aind_data_transfer_service_server.server.get_airflow_jobs")
+    @patch("aind_data_transfer_service_server.server.get_project_names")
+    @patch("aind_data_transfer_service_server.server.get_job_types")
     async def test_validate_json_invalid(
         self,
         mock_get_job_types: MagicMock,
@@ -1516,8 +1516,8 @@ class TestServer:
         assert 1 == mock_get_project_names.call_count
 
     @patch("httpx.AsyncClient.post")
-    @patch("aind_data_transfer_service.server.get_project_names")
-    @patch("aind_data_transfer_service.server.get_job_types")
+    @patch("aind_data_transfer_service_server.server.get_project_names")
+    @patch("aind_data_transfer_service_server.server.get_job_types")
     async def test_validate_json_v2_invalid_current(
         self,
         mock_get_job_types: MagicMock,
@@ -1555,9 +1555,9 @@ class TestServer:
         assert "There were validation errors processing" in caplog.text
 
     @patch("pydantic.BaseModel.model_validate_json")
-    @patch("aind_data_transfer_service.server.get_airflow_jobs")
-    @patch("aind_data_transfer_service.server.get_project_names")
-    @patch("aind_data_transfer_service.server.get_job_types")
+    @patch("aind_data_transfer_service_server.server.get_airflow_jobs")
+    @patch("aind_data_transfer_service_server.server.get_project_names")
+    @patch("aind_data_transfer_service_server.server.get_job_types")
     async def test_validate_json_error(
         self,
         mock_get_job_types: MagicMock,
@@ -1590,7 +1590,7 @@ class TestServer:
 
     @patch.dict(os.environ, {"ENV_NAME": "dev"}, clear=True)
     @patch("boto3.client")
-    @patch("aind_data_transfer_service.server.OAuth")
+    @patch("aind_data_transfer_service_server.server.OAuth")
     async def test_login(
         self,
         mock_set_oauth: MagicMock,
@@ -1613,7 +1613,7 @@ class TestServer:
         assert response.status_code == 200
         assert 0 == len(caplog.messages)
 
-    @patch("aind_data_transfer_service.server.RedirectResponse")
+    @patch("aind_data_transfer_service_server.server.RedirectResponse")
     @patch("fastapi.Request.session")
     async def test_logout(
         self,
@@ -1635,7 +1635,7 @@ class TestServer:
         assert response.status_code == 307
 
     @patch("boto3.client")
-    @patch("aind_data_transfer_service.server.OAuth")
+    @patch("aind_data_transfer_service_server.server.OAuth")
     async def test_auth(
         self,
         mock_set_oauth: MagicMock,
@@ -1657,7 +1657,7 @@ class TestServer:
         assert 0 == len(caplog.messages)
 
     @patch("boto3.client")
-    @patch("aind_data_transfer_service.server.OAuth")
+    @patch("aind_data_transfer_service_server.server.OAuth")
     async def test_auth_error(
         self,
         mock_set_oauth: MagicMock,
@@ -1681,7 +1681,7 @@ class TestServer:
         assert response.json() == expected_response
 
     @patch("boto3.client")
-    @patch("aind_data_transfer_service.server.OAuth")
+    @patch("aind_data_transfer_service_server.server.OAuth")
     async def test_auth_error_userinfo(
         self,
         mock_set_oauth: MagicMock,

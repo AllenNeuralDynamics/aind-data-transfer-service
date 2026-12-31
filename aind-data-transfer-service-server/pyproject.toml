@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "aind-data-transfer-service"
+name = "aind-data-transfer-service-server"
 description = "Service that handles requests to upload data to the cloud"
 license = "MIT"
 requires-python = ">=3.10,<3.14"
@@ -45,7 +45,7 @@ server = [
 
 [dependency-groups]
 dev = [
-    "aind-data-transfer-service[server]",
+    "aind-data-transfer-service-server[server]",
     "ruff>=0.15.20,<1.0.0",
     "pytest-cov>=7.1.0,<8.0.0",
     "interrogate>=1.7.0,<2.0.0",
@@ -62,7 +62,7 @@ docs = [
 docs = { requires-python = ">=3.12" }
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/aind_data_transfer_service"]
+packages = ["src/aind_data_transfer_service_server"]
 
 [tool.pytest.ini_options]
 addopts = [

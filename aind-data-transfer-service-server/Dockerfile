@@ -17,4 +17,4 @@ RUN uv sync --frozen --no-dev --extra server --no-editable --no-cache
 
 ENV PATH="/app/.venv/bin:$PATH"
 
-CMD ["uvicorn", "aind_data_transfer_service.server:app", "--host", "0.0.0.0", "--port", "5000"]
+CMD ["uvicorn", "aind_data_transfer_service_server.server:app", "--host", "0.0.0.0", "--port", "5000"]

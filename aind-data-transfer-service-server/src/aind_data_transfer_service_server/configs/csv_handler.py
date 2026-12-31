@@ -8,8 +8,8 @@ from typing import Any, Dict
 
 from aind_data_schema_models.modalities import Modality
 
-from aind_data_transfer_service.configs.platforms_v1 import Platform
-from aind_data_transfer_service.models.core import Task, UploadJobConfigsV2
+from aind_data_transfer_service_server.configs.platforms_v1 import Platform
+from aind_data_transfer_service_server.models.core import Task, UploadJobConfigsV2
 
 DATETIME_PATTERN2 = re.compile(r"^\d{1,2}/\d{1,2}/\d{4} \d{1,2}:\d{2}:\d{2} [APap][Mm]$")
 

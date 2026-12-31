@@ -23,5 +23,7 @@ jobs:
     with:
       default-branch: dev
       docker-tag: ${{ needs.compute-docker-tag.outputs.docker_tag }}
+      image-name: aind-data-transfer-service-server
+      working-directory: aind-data-transfer-service-server
     secrets:
       repo-token: ${{ secrets.GITHUB_TOKEN }}

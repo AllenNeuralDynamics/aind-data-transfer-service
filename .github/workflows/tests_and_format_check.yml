@@ -9,6 +9,9 @@ on:
 jobs:
   test_and_format_checks:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: aind-data-transfer-service-server
     strategy:
       matrix:
         python-version: ["3.10", "3.11", "3.12", "3.13"]

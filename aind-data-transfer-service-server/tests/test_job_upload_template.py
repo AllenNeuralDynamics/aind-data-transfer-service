@@ -9,7 +9,7 @@ from typing import Union
 from openpyxl import load_workbook
 from openpyxl.utils import range_boundaries
 
-from aind_data_transfer_service.configs.job_upload_template import (
+from aind_data_transfer_service_server.configs.job_upload_template import (
     JobUploadTemplate,
 )
 

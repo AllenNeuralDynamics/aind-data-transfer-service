@@ -10,7 +10,7 @@ from unittest.mock import patch
 from pydantic import ValidationError
 from starlette.datastructures import QueryParams
 
-from aind_data_transfer_service.models.internal import (
+from aind_data_transfer_service_server.models.internal import (
     AirflowDagRunsRequestParameters,
     AirflowDagRunsResponse,
     JobStatus,
@@ -65,14 +65,14 @@ class TestAirflowDagRunsRequestParameters(unittest.TestCase):
         time2 = datetime(2026, 1, 2, 12, 0, 0, tzinfo=timezone.utc)
 
         with patch(
-            "aind_data_transfer_service.models.internal.datetime",
+            "aind_data_transfer_service_server.models.internal.datetime",
             wraps=datetime,
         ) as mock_dt:
             mock_dt.now.return_value = time1
             params1 = AirflowDagRunsRequestParameters()
 
         with patch(
-            "aind_data_transfer_service.models.internal.datetime",
+            "aind_data_transfer_service_server.models.internal.datetime",
             wraps=datetime,
         ) as mock_dt:
             mock_dt.now.return_value = time2

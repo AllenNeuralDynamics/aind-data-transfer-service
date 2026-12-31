@@ -12,8 +12,8 @@ import pytest
 from aind_data_schema_models.modalities import Modality
 from fastapi.testclient import TestClient
 
-from aind_data_transfer_service.configs.platforms_v1 import Platform
-from aind_data_transfer_service.models.core import Task, UploadJobConfigsV2
+from aind_data_transfer_service_server.configs.platforms_v1 import Platform
+from aind_data_transfer_service_server.models.core import Task, UploadJobConfigsV2
 
 patch("fastapi_cache.decorator.cache", lambda *args, **kwargs: lambda f: f).start()
 
@@ -163,7 +163,7 @@ def client() -> Generator[TestClient, Any, None]:
     TestClient
     """
     # Import moved to be able to mock cache
-    from aind_data_transfer_service.server import app
+    from aind_data_transfer_service_server.server import app
 
     # Suppress httpx logging during tests to avoid polluting caplog
     logging.getLogger("httpx").setLevel(logging.WARNING)
