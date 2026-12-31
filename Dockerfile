@@ -1,14 +1,20 @@
 FROM python:3.11-slim
+COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /bin/uv
 WORKDIR /app
-ADD src ./src
-ADD pyproject.toml .
-ADD setup.py .
 
-# Add git in case we need to install from branches
-RUN apt-get update && apt-get install -y git
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_PROJECT_ENVIRONMENT=/app/.venv
 
-# Pip command. Without '-e' flag, index.html isn't found. There's probably a
-# better way to add the static html files to the site-packages.
-RUN pip install -e .[server] --no-cache-dir
+# Install dependencies first so they're cached when only the source changes
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --extra server --no-install-project --no-cache
+
+COPY src ./src
+COPY README.md ./
+RUN uv sync --frozen --no-dev --extra server --no-editable --no-cache
+
+ENV PATH="/app/.venv/bin:$PATH"
 
 CMD ["uvicorn", "aind_data_transfer_service.server:app", "--host", "0.0.0.0", "--port", "5000"]
