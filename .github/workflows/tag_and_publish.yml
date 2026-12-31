@@ -13,14 +13,67 @@ jobs:
     secrets:
       app-private-key: ${{ secrets.SEMANTIC_RELEASE_BOT_PRIVATE_KEY }}
 
+  # Follows python_library_template_tag_v0_0_1.yml, but generates the clients
+  # before the commit so the tag includes them.
   tag:
     needs: update_badges
-    uses: AllenNeuralDynamics/.github/.github/workflows/python_library_template_tag_v0_0_1.yml@main
-    with:
-      app-id: ${{ vars.SEMANTIC_RELEASE_BOT_APP_ID }}
+    runs-on: ubuntu-latest
+    outputs:
+      new_version: ${{ steps.output_version.outputs.new_version }}
+    steps:
+    - name: Generate a token
+      id: generate-token
+      uses: actions/create-github-app-token@v3
+      with:
+        client-id: ${{ vars.SEMANTIC_RELEASE_BOT_APP_ID }}
+        private-key: ${{ secrets.SEMANTIC_RELEASE_BOT_PRIVATE_KEY }}
+    - name: Checkout
+      uses: actions/checkout@v5
+      with:
+        ref: main
+        fetch-depth: 0
+        token: ${{ steps.generate-token.outputs.token }}
+    - name: Compute new version number
+      id: tag_version
+      uses: mathieudutour/github-tag-action@v6.2
+      with:
+        github_token: ${{ steps.generate-token.outputs.token }}
+        release_branches: main
+        default_bump: patch
+        dry_run: true
+    - name: Install uv
+      uses: astral-sh/setup-uv@v7
+      with:
+        python-version: "3.10"
+    - name: Update version in pyproject.toml, uv.lock, and CITATION.cff
       working-directory: aind-data-transfer-service-server
-    secrets:
-      app-private-key: ${{ secrets.SEMANTIC_RELEASE_BOT_PRIVATE_KEY }}
+      env:
+        VERSION: ${{ steps.tag_version.outputs.new_version }}
+      run: |
+        uv version "$VERSION"
+        uv lock
+        sed -i "s/^version: .*/version: \"v$VERSION\"/" CITATION.cff
+        sed -i "s/^date-released: .*/date-released: $(date +%Y-%m-%d)/" CITATION.cff
+    - name: Generate clients
+      run: scripts/generate_clients.sh "${{ steps.tag_version.outputs.new_version }}"
+    - name: Set output
+      id: output_version
+      run: echo "new_version=${{ steps.tag_version.outputs.new_version }}" >> "$GITHUB_OUTPUT"
+    - name: Commit version bump and clients
+      uses: EndBug/add-and-commit@v9
+      with:
+        default_author: github_actions
+        message: "ci: version bump [skip actions]"
+        add: >-
+          ["aind-data-transfer-service-server/pyproject.toml",
+          "aind-data-transfer-service-server/uv.lock",
+          "aind-data-transfer-service-server/CITATION.cff",
+          "aind-data-transfer-service-client",
+          "aind-data-transfer-service-async-client"]
+    - name: Tag
+      run: |
+        git tag "v${{ steps.tag_version.outputs.new_version }}"
+        git push origin "v${{ steps.tag_version.outputs.new_version }}"
 
   publish-image:
     needs: tag
@@ -31,3 +84,33 @@ jobs:
       working-directory: aind-data-transfer-service-server
     secrets:
       repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+  publish-clients:
+    needs: tag
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        client:
+          - aind-data-transfer-service-client
+          - aind-data-transfer-service-async-client
+    permissions:
+      contents: read
+      # IMPORTANT: this permission is mandatory for Trusted Publishing
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: v${{ needs.tag.outputs.new_version }}
+      - name: Set up Python 3.10
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.10"
+      - name: Build and validate package
+        working-directory: ${{ matrix.client }}
+        run: |
+          uv build
+          uvx twine check dist/*
+      - name: Publish on PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: ${{ matrix.client }}/dist

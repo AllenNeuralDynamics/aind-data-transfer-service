@@ -1,0 +1,5 @@
+{
+  "packageName": "aind_data_transfer_service_async_client",
+  "projectName": "aind-data-transfer-service-async-client",
+  "library": "asyncio"
+}

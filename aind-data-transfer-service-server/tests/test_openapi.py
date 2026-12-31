@@ -63,3 +63,8 @@ def test_openapi_schema_cached(client: TestClient) -> None:
     first = client.app.openapi()
     assert client.app.openapi() is first
     assert json.loads(client.get("/openapi.json").content) == first
+
+
+def test_openapi_license(client: TestClient) -> None:
+    """Tests the license is in the schema, for the generated client metadata."""
+    assert client.app.openapi()["info"]["license"] == {"name": "MIT"}

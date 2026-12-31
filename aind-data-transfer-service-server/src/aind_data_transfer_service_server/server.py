@@ -1380,6 +1380,7 @@ app = FastAPI(
     description="Handles compress and upload requests.",
     summary="Handles compress and upload requests.",
     version=service_version,
+    license_info={"name": "MIT"},
     lifespan=lifespan,
     routes=routes,
 )
@@ -1401,6 +1402,7 @@ def custom_openapi() -> dict:
         version=app.version,
         summary=app.summary,
         description=app.description,
+        license_info=app.license_info,
         routes=app.routes,
     )
     components = schema.setdefault("components", {}).setdefault("schemas", {})
