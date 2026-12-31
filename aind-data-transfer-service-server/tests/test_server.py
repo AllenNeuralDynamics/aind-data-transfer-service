@@ -21,6 +21,18 @@ from aind_data_transfer_service_server import (
 from aind_data_transfer_service_server.configs.job_upload_template import (
     JobUploadTemplate,
 )
+from aind_data_transfer_service_server.models.api import (
+    CancelJobResponse,
+    ErrorResponse,
+    JobStatusListResponse,
+    JobTasksListResponse,
+    ParameterListResponse,
+    ParameterResponse,
+    SubmitJobsResponse,
+    TaskLogsResponse,
+    ValidateCsvResponse,
+    ValidateJsonResponse,
+)
 from aind_data_transfer_service_server.models.core import (
     SubmitJobRequestV2,
     UploadJobConfigsV2,
@@ -168,6 +180,7 @@ class TestServer:
         response_content = response.json()
         # small hack to mock the date
         response_content["data"]["params"]["execution_date_gte"] = "mock_execution_date_gte"
+        JobStatusListResponse.model_validate(response.json())
         assert response.status_code == 200
         assert response_content == {
             "message": expected_message,
@@ -235,6 +248,7 @@ class TestServer:
         for query in invalid_queries:
             response = client.get("/api/v1/get_job_status_list", params=query)
             response_content = response.json()
+            ErrorResponse.model_validate(response.json())
             assert response.status_code == 406
             assert response_content["message"] == "Error validating request parameters"
         assert 3 == len(caplog.messages)
@@ -528,6 +542,7 @@ class TestServer:
             },
         )
         response_content = response.json()
+        JobTasksListResponse.model_validate(response.json())
         assert 0 == len(caplog.messages)
         assert response.status_code == 200
         assert response_content == {
@@ -603,6 +618,7 @@ class TestServer:
             },
         )
         response_content = response.json()
+        TaskLogsResponse.model_validate(response.json())
         assert 0 == len(caplog.messages)
         assert response.status_code == 200
         assert response_content == {
@@ -702,6 +718,7 @@ class TestServer:
                 ]
             )
             response_content = response.json()
+            ParameterListResponse.model_validate(response.json())
             assert response.status_code == 200
             assert response_content == {
                 "message": "Retrieved job parameters",
@@ -730,6 +747,7 @@ class TestServer:
                 Name=param_name, WithDecryption=True
             )
             response_content = response.json()
+            ParameterResponse.model_validate(response.json())
             assert response.status_code == 200
             assert response_content == {
                 "message": f"Retrieved parameter for {param_name}",
@@ -758,6 +776,7 @@ class TestServer:
         for version, param_name in expected_params.items():
             response = client.get(f"/api/{version}/parameters/job_types/foo/tasks/bar")
             response_content = response.json()
+            ErrorResponse.model_validate(response.json())
             assert response.status_code == 500
             assert response_content["message"] == f"Error retrieving parameter {param_name}"
         assert 1, len(caplog.messages)
@@ -790,6 +809,7 @@ class TestServer:
             Type="String",
             Overwrite=True,
         )
+        ParameterResponse.model_validate(response.json())
         assert response.status_code == 200
         assert response.json() == {
             "message": f"Set parameter for {mock_param_name}",
@@ -849,6 +869,7 @@ class TestServer:
             json={"foo": "bar"},
         )
         mock_ssm_client.assert_not_called()
+        ErrorResponse.model_validate(response.json())
         assert response.status_code == 401
         assert response.json()["message"] == "User not authenticated"
         assert 0 == len(caplog.messages)
@@ -1140,6 +1161,7 @@ class TestServer:
             response = client.post(url="/api/v2/validate_csv", files=files)
 
         mock_get_airflow_jobs.assert_called_once()
+        ValidateCsvResponse.model_validate(response.json())
         assert 200 == response.status_code
         assert 1 == len(caplog.messages)
 
@@ -1237,6 +1259,7 @@ class TestServer:
                 "file": f,
             }
             response = client.post(url="/api/v2/validate_csv", files=files)
+        ValidateCsvResponse.model_validate(response.json())
         assert response.status_code == 406
         assert 1 == len(caplog.messages)
 
@@ -1285,6 +1308,7 @@ class TestServer:
         mock_get_project_names.return_value = ["Ephys Platform"]
         mock_get_airflow_jobs.return_value = (0, list())
         submit_job_response = client.post(url="/api/v2/submit_jobs", json={})
+        ErrorResponse.model_validate(submit_job_response.json())
         assert 406 == submit_job_response.status_code
         mock_post.assert_not_called()
         assert "There were validation errors processing {}" in caplog.text
@@ -1319,6 +1343,7 @@ class TestServer:
         )
         request_json_v2 = job_request_v2.model_dump(mode="json")
         submit_job_response = client.post(url="/api/v2/submit_jobs", json=request_json_v2)
+        SubmitJobsResponse.model_validate(submit_job_response.json())
         assert 200 == submit_job_response.status_code
         mock_get_job_types.assert_called_once_with("v2")
         mock_get_airflow_jobs.assert_called_once()
@@ -1479,6 +1504,7 @@ class TestServer:
             json=post_request_content,
         )
         response_json = response.json()
+        ValidateJsonResponse.model_validate(response.json())
         assert 200 == response.status_code
         assert "Valid model" == response_json["message"]
         assert post_request_content == response_json["data"]["model_json"]
@@ -1506,6 +1532,7 @@ class TestServer:
         content = {"foo": "bar"}
         response = client.post("/api/v2/validate_json", json=content)
         response_json = response.json()
+        ErrorResponse.model_validate(response.json())
         assert 406 == response.status_code
         assert "There were validation errors" == response_json["message"]
         assert content == response_json["data"]["model_json"]
@@ -1726,6 +1753,7 @@ class TestServer:
             "dag_run_id": "manual__2025-11-08T18:20:55.367146+00:00",
         }
         cancel_job_response = client.post(url="/api/v2/cancel_job", json=request_json)
+        CancelJobResponse.model_validate(cancel_job_response.json())
         assert 200 == cancel_job_response.status_code
         mock_patch.assert_called_with(
             url=(
@@ -1769,6 +1797,7 @@ class TestServer:
         }
 
         cancel_job_response = client.post(url="/api/v2/cancel_job", json=request_json)
+        ErrorResponse.model_validate(cancel_job_response.json())
         assert 500 == cancel_job_response.status_code
         assert "Error canceling job." == cancel_job_response.json()["message"]
         mock_patch.assert_called_with(
