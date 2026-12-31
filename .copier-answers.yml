@@ -1,0 +1,17 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: a6c20b5
+_src_path: https://github.com/AllenNeuralDynamics/python-templates
+author_name: Allen Institute for Neural Dynamics
+initial_version: 2.3.0
+level_of_support: Supported
+max_python_target_version: '3.13'
+min_python_target_version: '3.10'
+package_name: aind_data_transfer_service
+project_created_date: '2023-02-25'
+project_description: Service that handles requests to upload data to the cloud
+project_name: aind-data-transfer-service
+project_url: https://github.com/AllenNeuralDynamics/aind-data-transfer-service
+release_type: PyPI
+repo_visibility: public
+template_type: library-template
+

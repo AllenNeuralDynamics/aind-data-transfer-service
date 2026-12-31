@@ -1,12 +1,12 @@
 [build-system]
-requires = ["setuptools"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [project]
 name = "aind-data-transfer-service"
 description = "Service that handles requests to upload data to the cloud"
-license = {text = "MIT"}
-requires-python = ">=3.10"
+license = "MIT"
+requires-python = ">=3.10,<3.14"
 authors = [
     {name = "Allen Institute for Neural Dynamics"}
 ]
@@ -14,105 +14,63 @@ classifiers = [
     "Programming Language :: Python :: 3"
 ]
 readme = "README.md"
-dynamic = ["version"]
+version = "2.3.0"
 
 dependencies = [
-    'aind-data-schema-models>=0.3.2',
-    'email-validator',
-    'pydantic>=2.0',
-    'pydantic-settings>=2.0',
-    'python-json-logger',
-    'PyYAML'
+    "aind-data-schema-models>=0.3.2",
+    "email-validator",
+    "pydantic>=2.0",
+    "pydantic-settings>=2.0",
+    "python-json-logger",
+    "PyYAML"
 ]
 
 [project.optional-dependencies]
-dev = [
-    'aind-data-transfer-service[server]',
-    'black',
-    'coverage',
-    'flake8',
-    'interrogate',
-    'isort',
-    'pytest',
-    'pytest-env',
-    'pytest-mock',
-    'pytest_asyncio',
-    'httpx2',
-]
-
-docs = [
-    'Sphinx',
-    'furo'
-]
-
 server = [
-    'aind-data-schema==2.9.2',
-    'boto3',
-    'boto3-stubs[ssm]',
-    'fastapi>=0.115.13',
-    'fastapi-cache2[redis]>=0.2.2',
-    'httpx',
-    'jinja2',
-    'starlette>=0.40.0,<0.47.0',
-    'starlette_wtf',
-    'uvicorn[standard]',
-    'wtforms',
-    'requests==2.25.0',
-    'openpyxl',
-    'authlib',
+    "aind-data-schema==2.9.2",
+    "boto3",
+    "boto3-stubs[ssm]",
+    "fastapi>=0.115.13",
+    "fastapi-cache2[redis]>=0.2.2",
+    "httpx",
+    "jinja2",
+    "starlette>=0.40.0,<0.47.0",
+    "starlette_wtf",
+    "uvicorn[standard]",
+    "wtforms",
+    "requests",
+    "openpyxl",
+    "authlib"
 ]
 
-[tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.setuptools.dynamic]
-version = {attr = "aind_data_transfer_service.__version__"}
-
-[tool.black]
-line-length = 79
-target_version = ['py39']
-exclude = '''
-
-(
-  /(
-      \.eggs         # exclude a few common directories in the
-    | \.git          # root of the project
-    | \.hg
-    | \.mypy_cache
-    | \.tox
-    | \.venv
-    | _build
-    | build
-    | dist
-  )/
-  | .gitignore
-)
-'''
-
-[tool.coverage.run]
-omit = ["*__init__*"]
-source = ["aind_data_transfer_service", "tests"]
-
-[tool.coverage.report]
-exclude_lines = [
-    "if __name__ == .__main__.:",
-    "from",
-    "import",
-    "pragma: no cover"
+[dependency-groups]
+dev = [
+    "aind-data-transfer-service[server]",
+    "ruff>=0.15.20,<1.0.0",
+    "pytest-cov>=7.1.0,<8.0.0",
+    "interrogate>=1.7.0,<2.0.0",
+    "pytest-asyncio",
+    "pytest-env",
+    "pytest-mock"
 ]
-fail_under = 100
+docs = [
+    "Sphinx>=9.1.0,<10.0.0",
+    "furo==2025.12.19"
+]
 
-[tool.isort]
-line_length = 79
-profile = "black"
+[tool.uv.dependency-groups]
+docs = { requires-python = ">=3.12" }
 
-[tool.interrogate]
-exclude = ["setup.py", "docs", "build", "env"]
-fail-under = 100
+[tool.hatch.build.targets.wheel]
+packages = ["src/aind_data_transfer_service"]
 
 [tool.pytest.ini_options]
-asyncio_mode="auto"
-asyncio_default_fixture_loop_scope="function"
+addopts = [
+    "--cov=src",
+    "--cov-report=term-missing"
+]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 env = [
     "AIND_AIRFLOW_SERVICE_JOBS_URL=airflow_jobs_url",
     "AIND_AIRFLOW_SERVICE_USER=airflow_user",
@@ -121,3 +79,46 @@ env = [
     "AIND_SSO_SECRET_NAME=/secret/name",
 ]
 testpaths = ["tests"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "if __name__ == .__main__.:",
+    "^from .* import .*",
+    "^import .*",
+    "pragma: no cover"
+]
+fail_under = 100
+
+[tool.ruff]
+preview = true
+src = ["src", "tests"]
+include = ["*.py", "*.pyi", "**/pyproject.toml"]
+exclude = [
+    ".git",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".venv",
+    "venv",
+    "build",
+    "dist",
+    "docs"
+]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["I", "E", "F", "W", "ANN", "W505", "D", "DOC"]
+
+[tool.ruff.lint.pycodestyle]
+max-doc-length = 100
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.interrogate]
+ignore-init-methods = true
+ignore-init-module = true
+exclude = ["docs", "build", ".conda", ".venv", "env"]
+fail-under = 100
