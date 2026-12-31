@@ -34,21 +34,20 @@ class TestLogHandler(unittest.TestCase):
 class TestCustomJsonFormatter(unittest.TestCase):
     """Tests methods CustomJsonFormatter from init module."""
 
-    @patch("time.time")
-    def test_format_time(self, mock_time: MagicMock) -> None:
+    def test_format_time(self) -> None:
         """Tests formatTime."""
-        mock_time.return_value = 1768856252.7829409
-        datetime_str = CustomJsonFormatter().formatTime(
-            record=LogRecord(
-                name="foo",
-                level=20,
-                pathname="foo.bar",
-                lineno=10,
-                msg=None,
-                args=None,
-                exc_info=None,
-            )
+        record = LogRecord(
+            name="foo",
+            level=20,
+            pathname="foo.bar",
+            lineno=10,
+            msg=None,
+            args=None,
+            exc_info=None,
         )
+        # Set directly: LogRecord reads time.time before 3.13 and time.time_ns after
+        record.created = 1768856252.7829409
+        datetime_str = CustomJsonFormatter().formatTime(record=record)
         expected_datetime_str = "2026-01-19T20:57:32.782941Z"
         self.assertEqual(expected_datetime_str, datetime_str)
 
