@@ -1,4 +1,4 @@
-"""Tests methods in log_handler module and logging functions in init module"""
+"""Tests methods in log_handler module and logging functions in init module."""
 
 import importlib
 import unittest
@@ -14,11 +14,11 @@ from aind_data_transfer_service.log_handler import (
 
 
 class TestLogHandler(unittest.TestCase):
-    """Tests methods in log_handler module"""
+    """Tests methods in log_handler module."""
 
     @patch("logging.info")
-    def test_log_submit_job_request(self, mock_log: MagicMock):
-        """Tests log_submit_job_request"""
+    def test_log_submit_job_request(self, mock_log: MagicMock) -> None:
+        """Tests log_submit_job_request."""
         content = {"upload_jobs": [{"acq_datetime": "2026-10-10T00:01:02", "subject_id": "123456"}]}
         log_submit_job_request(content=content, event_type=EventType.STAGE_START)
         mock_log.assert_called_once_with(
@@ -32,11 +32,11 @@ class TestLogHandler(unittest.TestCase):
 
 
 class TestCustomJsonFormatter(unittest.TestCase):
-    """Tests methods CustomJsonFormatter from init module"""
+    """Tests methods CustomJsonFormatter from init module."""
 
     @patch("time.time")
-    def test_format_time(self, mock_time: MagicMock):
-        """Tests formatTime"""
+    def test_format_time(self, mock_time: MagicMock) -> None:
+        """Tests formatTime."""
         mock_time.return_value = 1768856252.7829409
         datetime_str = CustomJsonFormatter().formatTime(
             record=LogRecord(
@@ -62,8 +62,8 @@ class TestCustomJsonFormatter(unittest.TestCase):
         mock_isfile: MagicMock,
         mock_file: MagicMock,
         mock_logging_config: MagicMock,
-    ):
-        """Tests that logging is configured on package init"""
+    ) -> None:
+        """Tests that logging is configured on package init."""
         example_yaml = """
         key: value
         list_items:

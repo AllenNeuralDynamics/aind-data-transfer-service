@@ -23,7 +23,13 @@ RESOURCES_DIR = TEST_DIRECTORY / "resources"
 
 @pytest.fixture()
 def list_dag_runs_response() -> dict:
-    """Raw response."""
+    """
+    Raw response.
+
+    Returns
+    -------
+    dict
+    """
     with open(RESOURCES_DIR / "airflow_dag_runs_response.json") as f:
         contents = json.load(f)
     return contents
@@ -31,7 +37,13 @@ def list_dag_runs_response() -> dict:
 
 @pytest.fixture()
 def get_dag_run_response() -> dict:
-    """Raw response."""
+    """
+    Raw response.
+
+    Returns
+    -------
+    dict
+    """
     with open(RESOURCES_DIR / "airflow_dag_run_response.json") as f:
         contents = json.load(f)
     return contents
@@ -39,7 +51,13 @@ def get_dag_run_response() -> dict:
 
 @pytest.fixture()
 def list_task_instances_response() -> dict:
-    """Raw response."""
+    """
+    Raw response.
+
+    Returns
+    -------
+    dict
+    """
     with open(RESOURCES_DIR / "airflow_task_instances_response.json") as f:
         contents = json.load(f)
     return contents
@@ -47,7 +65,13 @@ def list_task_instances_response() -> dict:
 
 @pytest.fixture()
 def describe_parameters_response() -> dict:
-    """Raw response."""
+    """
+    Raw response.
+
+    Returns
+    -------
+    dict
+    """
     with open(RESOURCES_DIR / "describe_parameters_response.json") as f:
         contents = json.load(f)
     return contents
@@ -55,7 +79,13 @@ def describe_parameters_response() -> dict:
 
 @pytest.fixture()
 def get_parameter_response() -> dict:
-    """Raw response."""
+    """
+    Raw response.
+
+    Returns
+    -------
+    dict
+    """
     with open(RESOURCES_DIR / "get_parameter_response.json") as f:
         contents = json.load(f)
     return contents
@@ -63,7 +93,13 @@ def get_parameter_response() -> dict:
 
 @pytest.fixture()
 def put_parameter_response() -> dict:
-    """Raw response."""
+    """
+    Raw response.
+
+    Returns
+    -------
+    dict
+    """
     with open(RESOURCES_DIR / "put_parameter_response.json") as f:
         contents = json.load(f)
     return contents
@@ -71,7 +107,13 @@ def put_parameter_response() -> dict:
 
 @pytest.fixture()
 def get_secrets_response() -> dict:
-    """Raw response."""
+    """
+    Raw response.
+
+    Returns
+    -------
+    dict
+    """
     with open(RESOURCES_DIR / "get_secrets_response.json") as f:
         contents = json.load(f)
     return contents
@@ -79,7 +121,13 @@ def get_secrets_response() -> dict:
 
 @pytest.fixture()
 def example_configs_v2() -> UploadJobConfigsV2:
-    """Raw model."""
+    """
+    Raw model.
+
+    Returns
+    -------
+    UploadJobConfigsV2
+    """
     job_type = "ecephys"
     project_name = "Ephys Platform"
     platform = Platform.ECEPHYS
@@ -107,7 +155,13 @@ def example_configs_v2() -> UploadJobConfigsV2:
 
 @pytest.fixture(scope="session")
 def client() -> Generator[TestClient, Any, None]:
-    """Creating a client for testing purposes."""
+    """
+    Create a client for testing purposes.
+
+    Yields
+    ------
+    TestClient
+    """
     # Import moved to be able to mock cache
     from aind_data_transfer_service.server import app
 

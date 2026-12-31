@@ -1,4 +1,4 @@
-"""Tests methods in csv_handler module"""
+"""Tests methods in csv_handler module."""
 
 import csv
 import os
@@ -24,10 +24,10 @@ LEGACY_FILE_2 = RESOURCES_DIR / "legacy_sample2.csv"
 
 
 class TestCsvHandler(unittest.TestCase):
-    """Tests methods in csv_handler module"""
+    """Tests methods in csv_handler module."""
 
-    def test_create_nested_dict(self):
-        """Tests create_nested_dict method"""
+    def test_create_nested_dict(self) -> None:
+        """Tests create_nested_dict method."""
         key = "abc.def.ghi"
         value = "my_val"
         nested_dict = dict()
@@ -35,7 +35,7 @@ class TestCsvHandler(unittest.TestCase):
         expected_dict = {"abc": {"def": {"ghi": "my_val"}}}
         self.assertEqual(expected_dict, nested_dict)
 
-    def test_nested_update(self):
+    def test_nested_update(self) -> None:
         """Tests nested_update method."""
         current_dict = {"abc": {"def": {"ghi": "my_val"}}}
         updates = {"abc": {"def": {"jkl": 123}}}
@@ -43,8 +43,8 @@ class TestCsvHandler(unittest.TestCase):
         expected_dict = {"abc": {"def": {"ghi": "my_val", "jkl": 123}}}
         self.assertEqual(expected_dict, current_dict)
 
-    def test_map_csv_row_to_job(self):
-        """Tests map_csv_row_to_job method"""
+    def test_map_csv_row_to_job(self) -> None:
+        """Tests map_csv_row_to_job method."""
         jobs = []
         with open(SAMPLE_FILE, newline="") as csvfile:
             reader = csv.DictReader(csvfile, skipinitialspace=True)
@@ -111,8 +111,8 @@ class TestCsvHandler(unittest.TestCase):
         ]
         self.assertEqual(expected_jobs, jobs)
 
-    def test_map_nested_csv_row_to_job(self):
-        """Tests map_csv_row_to_job method with nested keys"""
+    def test_map_nested_csv_row_to_job(self) -> None:
+        """Tests map_csv_row_to_job method with nested keys."""
         jobs = []
         with open(NESTED_SAMPLE_FILE, newline="") as csvfile:
             reader = csv.DictReader(csvfile, skipinitialspace=True)
@@ -147,8 +147,8 @@ class TestCsvHandler(unittest.TestCase):
 
         self.assertEqual(expected_jobs, jobs)
 
-    def test_map_legacy_csv_row_to_job(self):
-        """Tests map_csv_row_to_job method"""
+    def test_map_legacy_csv_row_to_job(self) -> None:
+        """Tests map_csv_row_to_job method."""
         jobs = []
         with open(LEGACY_FILE, newline="") as csvfile:
             reader = csv.DictReader(csvfile, skipinitialspace=True)
@@ -235,8 +235,8 @@ class TestCsvHandler(unittest.TestCase):
 
         self.assertEqual(expected_jobs, jobs)
 
-    def test_map_old_csv_row_to_job(self):
-        """Tests map_csv_row_to_job method"""
+    def test_map_old_csv_row_to_job(self) -> None:
+        """Tests map_csv_row_to_job method."""
         jobs = []
         with open(LEGACY_FILE_2, newline="") as csvfile:
             reader = csv.DictReader(csvfile, skipinitialspace=True)

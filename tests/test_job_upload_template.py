@@ -1,8 +1,10 @@
-"""Module to test job upload template configs and generation"""
+"""Module to test job upload template configs and generation."""
 
 import os
 import unittest
+from io import BytesIO
 from pathlib import Path
+from typing import Union
 
 from openpyxl import load_workbook
 from openpyxl.utils import range_boundaries
@@ -16,11 +18,25 @@ SAMPLE_JOB_TEMPLATE = TEST_DIRECTORY / "resources" / "job_upload_template.xlsx"
 
 
 class TestJobUploadTemplate(unittest.TestCase):
-    """Tests job upload template class"""
+    """Tests job upload template class."""
 
     @staticmethod
-    def _read_xl_helper(source, return_validators=False):
-        """Helper function to read xlsx contents and validators"""
+    def _read_xl_helper(
+        source: Union[Path, BytesIO], return_validators: bool = False
+    ) -> Union[list, tuple[list, list]]:
+        """
+        Read xlsx contents and validators.
+
+        Parameters
+        ----------
+        source : Union[Path, BytesIO]
+        return_validators : bool
+
+        Returns
+        -------
+        Union[list, tuple[list, list]]
+          The rows, plus the validators if return_validators is True.
+        """
         lines = []
         workbook = load_workbook(source, read_only=(not return_validators))
         worksheet = workbook.active
@@ -44,8 +60,8 @@ class TestJobUploadTemplate(unittest.TestCase):
         return result
 
     @classmethod
-    def setUpClass(cls):
-        """Set up test class"""
+    def setUpClass(cls) -> None:
+        """Set up test class."""
         expected_lines = cls._read_xl_helper(SAMPLE_JOB_TEMPLATE)
         (template_lines, template_validators) = cls._read_xl_helper(
             JobUploadTemplate.create_excel_sheet_filestream(), True
@@ -53,12 +69,9 @@ class TestJobUploadTemplate(unittest.TestCase):
         cls.expected_lines = expected_lines
         cls.template_lines = template_lines
         cls.template_validators = template_validators
-        return cls
 
-    def test_create_job_template(self):
-        """Tests that xlsx job template is created with
-        correct contents and validators
-        """
+    def test_create_job_template(self) -> None:
+        """Tests that xlsx job template is created with correct contents and validators."""
         expected_lines = self.expected_lines
         self.assertEqual(expected_lines, self.template_lines)
         for validator in self.template_validators:

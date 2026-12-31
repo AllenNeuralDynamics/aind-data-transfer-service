@@ -5,12 +5,14 @@ import os
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from authlib.integrations.starlette_client import OAuthError
 from botocore.exceptions import ClientError
 from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.testclient import TestClient
 from requests import Response
 
 from aind_data_transfer_service import (
@@ -21,6 +23,7 @@ from aind_data_transfer_service.configs.job_upload_template import (
 )
 from aind_data_transfer_service.models.core import (
     SubmitJobRequestV2,
+    UploadJobConfigsV2,
 )
 from aind_data_transfer_service.models.internal import (
     JobParamInfo,
@@ -48,8 +51,8 @@ class TestServer:
     """Tests main server."""
 
     @patch("httpx.AsyncClient.get")
-    async def test_get_project_names(self, mock_get: MagicMock):
-        """Tests get_project_names method"""
+    async def test_get_project_names(self, mock_get: MagicMock) -> None:
+        """Tests get_project_names method."""
         mock_response = Response()
         mock_response.status_code = 200
         mock_response._content = json.dumps({"data": ["project_name_0", "project_name_1"]}).encode(
@@ -60,8 +63,8 @@ class TestServer:
         assert ["project_name_0", "project_name_1"] == project_names
 
     @patch("aind_data_transfer_service.server.get_parameter_infos")
-    async def test_get_job_types(self, mock_get_parameter_infos: MagicMock):
-        """Tests get_job_types method"""
+    async def test_get_job_types(self, mock_get_parameter_infos: MagicMock) -> None:
+        """Tests get_job_types method."""
         tasks = [
             ("job1", "task1", None),
             ("job1", "task2", None),
@@ -84,11 +87,13 @@ class TestServer:
 
     @patch("httpx.AsyncClient.post")
     async def test_get_job_status_list_default(
-        self, mock_post, client, list_dag_runs_response, caplog
-    ):
-        """Tests get_job_status_list gets paginated dagRuns from airflow using
-        default limit and offset.
-        """
+        self,
+        mock_post: MagicMock,
+        client: TestClient,
+        list_dag_runs_response: dict,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Tests get_job_status_list gets paginated dagRuns using default limit and offset."""
         mock_dag_runs_response = Response()
         mock_dag_runs_response.status_code = 200
         mock_dag_runs_response._content = json.dumps(list_dag_runs_response).encode("utf-8")
@@ -181,11 +186,13 @@ class TestServer:
 
     @patch("httpx.AsyncClient.post")
     async def test_get_job_status_list_query_params(
-        self, mock_post, client, list_dag_runs_response, caplog
-    ):
-        """Tests get_job_status_list gets paginated dagRuns from airflow using
-        query_params.
-        """
+        self,
+        mock_post: MagicMock,
+        client: TestClient,
+        list_dag_runs_response: dict,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Tests get_job_status_list gets paginated dagRuns from airflow using query_params."""
         mock_dag_runs_response = Response()
         mock_dag_runs_response.status_code = 200
         mock_dag_runs_response._content = json.dumps(list_dag_runs_response).encode("utf-8")
@@ -211,7 +218,9 @@ class TestServer:
         assert mock_post.call_args_list[0][0][0] == "airflow_jobs_url/~/dagRuns/list"
 
     @patch("httpx.AsyncClient.post")
-    async def test_get_job_status_list_validation_error(self, mock_post, client, caplog):
+    async def test_get_job_status_list_validation_error(
+        self, mock_post: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
         """Tests get_job_status_list when query_params are invalid."""
         invalid_queries = [
             {"page_limit": "invalid", "page_offset": 5},
@@ -233,12 +242,27 @@ class TestServer:
 
     @patch("httpx.AsyncClient.post")
     async def test_get_job_status_list_get_all_jobs(
-        self, mock_post, client, get_dag_run_response, caplog
-    ):
+        self,
+        mock_post: MagicMock,
+        client: TestClient,
+        get_dag_run_response: dict,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
         """Tests get_job_status_list when there are many jobs."""
 
-        def mock_airflow_dags(url, **kwargs):
-            """Mocks the response from airflow."""
+        def mock_airflow_dags(url: str, **kwargs: Any) -> Response:  # noqa: ANN401
+            """
+            Mock the response from airflow.
+
+            Parameters
+            ----------
+            url : str
+            **kwargs : Any
+
+            Returns
+            -------
+            Response
+            """
             limit = int(kwargs["json"].get("page_limit"))
             mock_dag_runs_response = Response()
             mock_dag_runs_response.status_code = 200
@@ -260,7 +284,9 @@ class TestServer:
         assert len(response_content["data"]["job_status_list"]) == 500
 
     @patch("httpx.AsyncClient.post")
-    async def test_get_job_status_list_error(self, mock_post: MagicMock, client, caplog):
+    async def test_get_job_status_list_error(
+        self, mock_post: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
         """Tests get_job_status_list when there is an error sending request."""
         mock_post.side_effect = Exception("mock error")
         response = client.get("/api/v1/get_job_status_list")
@@ -273,8 +299,12 @@ class TestServer:
 
     @patch("httpx.AsyncClient.get")
     async def test_get_tasks_list_query_params(
-        self, mock_get, client, list_task_instances_response, caplog
-    ):
+        self,
+        mock_get: MagicMock,
+        client: TestClient,
+        list_task_instances_response: dict,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
         """Tests get_tasks_list gets tasks from airflow using query_params."""
         mock_task_instances_response = Response()
         mock_task_instances_response.status_code = 200
@@ -510,7 +540,9 @@ class TestServer:
         }
 
     @patch("httpx.AsyncClient.get")
-    async def test_get_tasks_list_validation_error(self, mock_get, client, caplog):
+    async def test_get_tasks_list_validation_error(
+        self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
         """Tests get_tasks_list when query_params are invalid."""
         invalid_params = {
             "job_id": "mock_dag_run_id",
@@ -524,7 +556,9 @@ class TestServer:
         mock_get.assert_not_called()
 
     @patch("httpx.AsyncClient.get")
-    async def test_get_tasks_list_error(self, mock_get: MagicMock, client, caplog):
+    async def test_get_tasks_list_error(
+        self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
         """Tests get_tasks_list when there is an error sending request."""
         mock_get.side_effect = Exception("mock error")
         response = client.get(
@@ -540,7 +574,9 @@ class TestServer:
         assert 1 == len(caplog.messages)
 
     @patch("httpx.AsyncClient.get")
-    async def test_get_task_logs_query_params(self, mock_get, client, caplog):
+    async def test_get_task_logs_query_params(
+        self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
         """Tests get_task_logs gets logs from airflow using query_params."""
         mock_logs_response = Response()
         mock_logs_response.status_code = 200
@@ -578,7 +614,9 @@ class TestServer:
         }
 
     @patch("httpx.AsyncClient.get")
-    async def test_get_task_logs_validation_error(self, mock_get, client, caplog):
+    async def test_get_task_logs_validation_error(
+        self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
         """Tests get_task_logs when query_params are invalid."""
         invalid_params = {
             "dag_id": "mock_dag_id",
@@ -594,7 +632,9 @@ class TestServer:
         mock_get.assert_not_called()
 
     @patch("httpx.AsyncClient.get")
-    async def test_get_task_logs_error(self, mock_get: MagicMock, client, caplog):
+    async def test_get_task_logs_error(
+        self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
         """Tests get_task_logs when there is an error sending request."""
         mock_get.side_effect = Exception("mock error")
         response = client.get(
@@ -614,8 +654,12 @@ class TestServer:
 
     @patch("boto3.client")
     async def test_list_parameters(
-        self, mock_ssm_client, client, caplog, describe_parameters_response
-    ):
+        self,
+        mock_ssm_client: MagicMock,
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+        describe_parameters_response: dict,
+    ) -> None:
         """Tests list_parameters gets parameter info from aws param store."""
         mock_paginator = MagicMock()
         mock_paginator.paginate.return_value = describe_parameters_response
@@ -666,7 +710,13 @@ class TestServer:
         assert 3 == len(caplog.messages)
 
     @patch("boto3.client")
-    async def test_get_parameter(self, mock_ssm_client, client, caplog, get_parameter_response):
+    async def test_get_parameter(
+        self,
+        mock_ssm_client: MagicMock,
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+        get_parameter_response: dict,
+    ) -> None:
         """Tests get_parameter retrieves values from aws param store."""
         mock_ssm_client.return_value.get_parameter.return_value = get_parameter_response
         expected_params = {
@@ -688,7 +738,9 @@ class TestServer:
         assert 0 == len(caplog.messages)
 
     @patch("boto3.client")
-    async def test_get_parameter_error(self, mock_ssm_client, client, caplog):
+    async def test_get_parameter_error(
+        self, mock_ssm_client: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
         """Tests get_parameter when there is a client error."""
         mock_ssm_client.return_value.get_parameter.side_effect = ClientError(
             {
@@ -716,10 +768,10 @@ class TestServer:
         self,
         mock_session: MagicMock,
         mock_ssm_client: MagicMock,
-        client,
-        caplog,
-        put_parameter_response,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+        put_parameter_response: dict,
+    ) -> None:
         """Tests put_parameter sets values in aws param store."""
         mock_user = {"name": "test_user", "email": "test_email"}
         mock_param_name = "/param_prefix/ecephys/tasks/task1"
@@ -751,13 +803,11 @@ class TestServer:
         self,
         mock_session: MagicMock,
         mock_ssm_client: MagicMock,
-        client,
-        caplog,
-        put_parameter_response,
-    ):
-        """Tests put_parameter sets values in aws param store when modality
-        is provided.
-        """
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+        put_parameter_response: dict,
+    ) -> None:
+        """Tests put_parameter sets values in aws param store when modality is provided."""
         task = "modality_transformation_settings"
         mock_user = {"name": "test_user", "email": "test_email"}
         mock_param_name = f"/param_prefix/v2/ecephys/tasks/{task}/ecephys"
@@ -789,12 +839,10 @@ class TestServer:
         self,
         mock_session: MagicMock,
         mock_ssm_client: MagicMock,
-        client,
-        caplog,
-    ):
-        """Tests put_parameter returns 401 Unauthorized error when user is
-        not signed in.
-        """
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Tests put_parameter returns 401 Unauthorized error when user is not signed in."""
         mock_session.get.return_value = None
         response = client.put(
             "/api/v2/parameters/job_types/ecephys/tasks/task1",
@@ -811,9 +859,9 @@ class TestServer:
         self,
         mock_session: MagicMock,
         mock_ssm_client: MagicMock,
-        client,
-        caplog,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
         """Tests put_parameter is not allowed for invalid param components."""
         mock_session.get.return_value = {"name": "test", "email": "test"}
         request_urls = [
@@ -835,10 +883,10 @@ class TestServer:
         self,
         mock_session: MagicMock,
         mock_ssm_client: MagicMock,
-        client,
-        caplog,
-        put_parameter_response,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+        put_parameter_response: dict,
+    ) -> None:
         """Tests put_parameter when there is a client error."""
         mock_params = {
             "v2": "/param_prefix/v2/ecephys/tasks/task1",
@@ -868,14 +916,14 @@ class TestServer:
             " PutParameter operation: Parameter max version limit exceeded"
         ) in caplog.text
 
-    async def test_index(self, client, caplog):
+    async def test_index(self, client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
         """Tests that form renders at startup as expected."""
         response = client.get("/")
         assert 0 == len(caplog.messages)
         assert response.status_code == 200
         assert "Submit Jobs" in response.text
 
-    async def test_jobs(self, client, caplog):
+    async def test_jobs(self, client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
         """Tests that job status page renders at startup as expected."""
         response = client.get("/jobs")
         assert 0 == len(caplog.messages)
@@ -884,8 +932,12 @@ class TestServer:
 
     @patch("httpx.AsyncClient.get")
     async def test_tasks_table_success(
-        self, mock_get: MagicMock, client, caplog, list_task_instances_response
-    ):
+        self,
+        mock_get: MagicMock,
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+        list_task_instances_response: dict,
+    ) -> None:
         """Tests that job tasks table renders as expected."""
         mock_response = Response()
         mock_response.status_code = 200
@@ -902,7 +954,9 @@ class TestServer:
         assert "Try Number" in response.text
 
     @patch("httpx.AsyncClient.get")
-    async def test_tasks_table_failure(self, mock_get: MagicMock, client, caplog):
+    async def test_tasks_table_failure(
+        self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
         """Tests that job status table renders error message from airflow."""
         mock_response = Response()
         mock_response.status_code = 500
@@ -923,7 +977,9 @@ class TestServer:
         assert "test airflow error" in response.text
 
     @patch("httpx.AsyncClient.get")
-    async def test_logs_success(self, mock_get: MagicMock, client, caplog):
+    async def test_logs_success(
+        self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
         """Tests that task logs page renders as expected."""
         mock_response = Response()
         mock_response.status_code = 200
@@ -944,7 +1000,9 @@ class TestServer:
         assert "mock log content" in response.text
 
     @patch("httpx.AsyncClient.get")
-    async def test_logs_failure(self, mock_get: MagicMock, client, caplog):
+    async def test_logs_failure(
+        self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
         """Tests that task logs page renders error message from airflow."""
         mock_response = Response()
         mock_response.status_code = 500
@@ -965,7 +1023,9 @@ class TestServer:
         assert "Error retrieving task logs from airflow" in response.text
         assert "test airflow error" in response.text
 
-    async def test_download_job_template(self, client, caplog):
+    async def test_download_job_template(
+        self, client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
         """Tests that job template downloads as xlsx file."""
         response = client.get("/api/job_upload_template")
         assert 0 == len(caplog.messages)
@@ -982,7 +1042,7 @@ class TestServer:
         assert expected_streaming_response.headers.items() == list(response.headers.items())
         assert 200 == response.status_code
 
-    async def test_job_params(self, client, caplog):
+    async def test_job_params(self, client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
         """Tests that job params page renders at startup as expected."""
         response = client.get("/job_params")
         assert 0 == len(caplog.messages)
@@ -990,7 +1050,9 @@ class TestServer:
         assert "Job Parameters" in response.text
 
     @patch("fastapi.Request.session")
-    async def test_admin(self, mock_session: MagicMock, client, caplog):
+    async def test_admin(
+        self, mock_session: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
         """Tests that the admin page renders when user is authenticated."""
         expected_user = {"name": "test_user", "email": "test_email"}
         mock_session.get.return_value = expected_user
@@ -1002,7 +1064,7 @@ class TestServer:
         assert "test_user" in response.text
 
     @patch.dict(os.environ, {"ENV_NAME": "local"}, clear=True)
-    async def test_admin_local(self, client, caplog):
+    async def test_admin_local(self, client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
         """Tests that the admin page renders when user is authenticated."""
         response = client.get("/admin")
         assert 0 == len(caplog.messages)
@@ -1016,12 +1078,10 @@ class TestServer:
         self,
         mock_redirect_response: MagicMock,
         mock_session: MagicMock,
-        client,
-        caplog,
-    ):
-        """Tests that the admin page redirects to login if user is not
-        authenticated.
-        """
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Tests that the admin page redirects to login if user is not authenticated."""
         expected_user = None
         mock_session.get.return_value = expected_user
         mock_redirect_response.return_value = JSONResponse(
@@ -1038,8 +1098,8 @@ class TestServer:
 
     @patch("aind_data_transfer_service.server.JobUploadTemplate")
     async def test_download_invalid_job_template(
-        self, mock_job_template: MagicMock, client, caplog
-    ):
+        self, mock_job_template: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
         """Tests that download invalid job template returns errors."""
         mock_job_template.create_excel_sheet_filestream.side_effect = Exception(
             "mock invalid job template"
@@ -1062,9 +1122,9 @@ class TestServer:
         mock_get_project_names: MagicMock,
         mock_get_job_types: MagicMock,
         mock_get_airflow_jobs: MagicMock,
-        client,
-        caplog,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
         """Tests that valid csv file is returned."""
         mock_get_project_names.return_value = [
             "Ephys Platform",
@@ -1084,8 +1144,13 @@ class TestServer:
         assert 1 == len(caplog.messages)
 
     @patch("aind_data_transfer_service.server.get_project_names")
-    async def test_validate_v2_null_csv(self, mock_get_project_names: MagicMock, client, caplog):
-        """Tests that invalid file type returns FileNotFoundError"""
+    async def test_validate_v2_null_csv(
+        self,
+        mock_get_project_names: MagicMock,
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Tests that invalid file type returns FileNotFoundError."""
         mock_get_project_names.return_value = [
             "Ephys Platform",
             "Behavior Platform",
@@ -1107,10 +1172,10 @@ class TestServer:
         mock_get_project_names: MagicMock,
         mock_get_job_types: MagicMock,
         mock_get_airflow_jobs: MagicMock,
-        client,
-        caplog,
-    ):
-        """Tests that invalid xlsx returns errors"""
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Tests that invalid xlsx returns errors."""
         mock_get_project_names.return_value = [
             "Ephys Platform",
             "Behavior Platform",
@@ -1134,9 +1199,9 @@ class TestServer:
         mock_get_project_names: MagicMock,
         mock_get_job_types: MagicMock,
         mock_get_airflow_jobs: MagicMock,
-        client,
-        caplog,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
         """Tests that empty rows are ignored from valid csv and xlsx files."""
         mock_get_project_names.return_value = [
             "Ephys Platform",
@@ -1160,10 +1225,10 @@ class TestServer:
         mock_get_project_names: MagicMock,
         mock_get_job_types: MagicMock,
         mock_get_airflow_jobs: MagicMock,
-        client,
-        caplog,
-    ):
-        """Tests that invalid csv returns errors"""
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Tests that invalid csv returns errors."""
         mock_get_project_names.return_value = ["Ephys Platform"]
         mock_get_job_types.return_value = ["default"]
         mock_get_airflow_jobs.return_value = (0, list())
@@ -1185,10 +1250,10 @@ class TestServer:
         mock_get_project_names: MagicMock,
         mock_get_job_types: MagicMock,
         mock_get_airflow_jobs: MagicMock,
-        client,
-        caplog,
-    ):
-        """Tests that invalid csv returns errors"""
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Tests that invalid csv returns errors."""
         mock_map_row_to_job.side_effect = Exception("Error")
         mock_get_project_names.return_value = ["Ephys Platform"]
         mock_get_job_types.return_value = ["default"]
@@ -1212,9 +1277,9 @@ class TestServer:
         mock_get_project_names: MagicMock,
         mock_get_airflow_jobs: MagicMock,
         mock_post: MagicMock,
-        client,
-        caplog,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
         """Tests submit jobs 406 response."""
         mock_get_job_types.return_value = ["ecephys"]
         mock_get_project_names.return_value = ["Ephys Platform"]
@@ -1237,10 +1302,10 @@ class TestServer:
         mock_get_project_names: MagicMock,
         mock_get_airflow_jobs: MagicMock,
         mock_post: MagicMock,
-        client,
-        caplog,
-        example_configs_v2,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+        example_configs_v2: UploadJobConfigsV2,
+    ) -> None:
         """Tests submit jobs success."""
         mock_get_project_names.return_value = ["Ephys Platform"]
         mock_get_job_types.return_value = ["ecephys"]
@@ -1270,10 +1335,10 @@ class TestServer:
         mock_get_project_names: MagicMock,
         mock_get_airflow_jobs: MagicMock,
         mock_post: MagicMock,
-        client,
-        caplog,
-        example_configs_v2,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+        example_configs_v2: UploadJobConfigsV2,
+    ) -> None:
         """Tests submit jobs failure."""
         mock_get_project_names.return_value = ["Ephys Platform"]
         mock_get_job_types.return_value = ["ecephys"]
@@ -1304,9 +1369,9 @@ class TestServer:
         mock_get_project_names: MagicMock,
         mock_get_airflow_jobs: MagicMock,
         mock_post: MagicMock,
-        client,
-        caplog,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
         """Tests submit jobs exception response."""
         mock_get_job_types.return_value = ["ecephys"]
         mock_get_project_names.return_value = ["Ephys Platform"]
@@ -1360,11 +1425,11 @@ class TestServer:
         mock_get_project_names: MagicMock,
         mock_get_airflow_jobs: MagicMock,
         mock_post: MagicMock,
-        client,
-        caplog,
-        example_configs_v2,
-    ):
-        """Tests submission when user posts standard pydantic json"""
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+        example_configs_v2: UploadJobConfigsV2,
+    ) -> None:
+        """Tests submission when user posts standard pydantic json."""
         mock_get_project_names.return_value = ["Ephys Platform"]
         mock_get_job_types.return_value = ["ecephys"]
         mock_get_airflow_jobs.return_value = (0, list())
@@ -1394,10 +1459,10 @@ class TestServer:
         mock_get_project_names: MagicMock,
         mock_get_job_types: MagicMock,
         mock_get_airflow_jobs: MagicMock,
-        client,
-        caplog,
-        example_configs_v2,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+        example_configs_v2: UploadJobConfigsV2,
+    ) -> None:
         """Tests validate_json when json is valid."""
         mock_get_project_names.return_value = ["Ephys Platform"]
         mock_get_job_types.return_value = ["ecephys"]
@@ -1431,9 +1496,9 @@ class TestServer:
         mock_get_job_types: MagicMock,
         mock_get_project_names: MagicMock,
         mock_get_airflow_jobs: MagicMock,
-        client,
-        caplog,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
         """Tests validate_json when json is invalid."""
         mock_get_job_types.return_value = ["ecephys"]
         mock_get_project_names.return_value = ["Ephys Platform"]
@@ -1458,11 +1523,11 @@ class TestServer:
         mock_get_job_types: MagicMock,
         mock_get_project_names: MagicMock,
         mock_post: MagicMock,
-        client,
-        caplog,
-        get_dag_run_response,
-        example_configs_v2,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+        get_dag_run_response: dict,
+        example_configs_v2: UploadJobConfigsV2,
+    ) -> None:
         """Tests validate_json_v2 when there is a duplicate job running."""
         mock_get_project_names.return_value = ["Ephys Platform"]
         mock_get_job_types.return_value = ["ecephys"]
@@ -1499,9 +1564,9 @@ class TestServer:
         mock_get_project_names: MagicMock,
         mock_get_airflow_jobs: MagicMock,
         mock_model_validate_json: MagicMock,
-        client,
-        caplog,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
         """Tests validate_json when there is an unknown error."""
         mock_get_job_types.return_value = ["ecephys"]
         mock_get_project_names.return_value = ["Ephys Platform"]
@@ -1530,10 +1595,10 @@ class TestServer:
         self,
         mock_set_oauth: MagicMock,
         mock_secrets_client: MagicMock,
-        client,
-        caplog,
-        get_secrets_response,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+        get_secrets_response: dict,
+    ) -> None:
         """Tests the login function."""
         mock_set_oauth.return_value.azure.authorize_redirect = AsyncMock(
             return_value=JSONResponse(
@@ -1550,7 +1615,13 @@ class TestServer:
 
     @patch("aind_data_transfer_service.server.RedirectResponse")
     @patch("fastapi.Request.session")
-    async def test_logout(self, mock_session: MagicMock, mock_redirect: MagicMock, client, caplog):
+    async def test_logout(
+        self,
+        mock_session: MagicMock,
+        mock_redirect: MagicMock,
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
         """Tests logout clears user from session and redirects to index."""
         expected_user = {"name": "test_user", "email": "test_email"}
         mock_session.get.return_value = expected_user
@@ -1569,10 +1640,10 @@ class TestServer:
         self,
         mock_set_oauth: MagicMock,
         mock_secrets_client: MagicMock,
-        client,
-        caplog,
-        get_secrets_response,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+        get_secrets_response: dict,
+    ) -> None:
         """Tests the auth callback function."""
         mock_set_oauth.return_value.azure.authorize_access_token = AsyncMock(
             return_value={"userinfo": {"some_user": "info"}}
@@ -1591,10 +1662,10 @@ class TestServer:
         self,
         mock_set_oauth: MagicMock,
         mock_secrets_client: MagicMock,
-        client,
-        caplog,
-        get_secrets_response,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+        get_secrets_response: dict,
+    ) -> None:
         """Tests an error in the auth callback function."""
         mock_set_oauth.return_value.azure.authorize_access_token = AsyncMock(
             side_effect=OAuthError("Error Logging In")
@@ -1615,10 +1686,10 @@ class TestServer:
         self,
         mock_set_oauth: MagicMock,
         mock_secrets_client: MagicMock,
-        client,
-        caplog,
-        get_secrets_response,
-    ):
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+        get_secrets_response: dict,
+    ) -> None:
         """Tests the auth callback function when userinfo is not provided."""
         mock_set_oauth.return_value.azure.authorize_access_token = AsyncMock(
             return_value={"invalid": {"some_user": "info"}}
@@ -1636,8 +1707,12 @@ class TestServer:
     @patch("httpx.AsyncClient.patch")
     @patch("httpx.AsyncClient.post")
     async def test_cancel_jobs_200(
-        self, mock_post: MagicMock, mock_patch: MagicMock, client, caplog
-    ):
+        self,
+        mock_post: MagicMock,
+        mock_patch: MagicMock,
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
         """Tests cancel_job success."""
         mock_patch_response = Response()
         mock_patch_response.status_code = 200
@@ -1674,8 +1749,12 @@ class TestServer:
     @patch("httpx.AsyncClient.patch")
     @patch("httpx.AsyncClient.post")
     async def test_cancel_jobs_500(
-        self, mock_post: MagicMock, mock_patch: MagicMock, client, caplog
-    ):
+        self,
+        mock_post: MagicMock,
+        mock_patch: MagicMock,
+        client: TestClient,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
         """Tests cancel_job error."""
         mock_patch_response = Response()
         mock_patch_response.status_code = 200
