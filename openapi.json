@@ -537,16 +537,6 @@
               }
             }
           },
-          "403": {
-            "description": "v3 submissions are turned off",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
           "406": {
             "description": "Invalid request",
             "content": {
@@ -573,7 +563,7 @@
     "/api/v3/validate_csv": {
       "post": {
         "summary": "Validate Csv V3",
-        "description": "Validate a csv or xlsx file of v2 or v3 jobs. Return parsed contents as json.\n\nThe transfer_version form field sets whether the rows are v2 or v3 jobs, and\ndefaults to v2.\n\nReturns\n-------\nJSONResponse",
+        "description": "Validate a csv or xlsx file of v2 or v3 jobs. Return parsed contents as json.\n\nThe transfer_version form field sets whether the rows are v2 or v3 jobs. If it isn't\nset, files with a data_root column are v3 and other files are v2.\n\nReturns\n-------\nJSONResponse",
         "operationId": "validate_csv_v3",
         "requestBody": {
           "content": {
@@ -590,8 +580,7 @@
                       "v2",
                       "v3"
                     ],
-                    "description": "Version of the jobs in the file.",
-                    "default": "v2"
+                    "description": "Version of the jobs in the file. If not set, files with a data_root column are v3 and other files are v2."
                   }
                 },
                 "type": "object",
@@ -963,6 +952,82 @@
             }
           }
         ]
+      },
+      "put": {
+        "summary": "Put Step Preset V3",
+        "description": "Set a v3 step preset in AWS param store based on step and preset name.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "put_step_preset_v3",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "User not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "step",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "preset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
       }
     },
     "/api/{version}/parameters/job_types/{job_type}/tasks/{task_id}": {

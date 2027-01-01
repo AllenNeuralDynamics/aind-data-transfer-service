@@ -138,6 +138,13 @@ class TestDefaultApi(unittest.IsolatedAsyncioTestCase):
         """
         pass
 
+    async def test_put_step_preset_v3(self) -> None:
+        """Test case for put_step_preset_v3
+
+        Put Step Preset V3
+        """
+        pass
+
     async def test_submit_jobs(self) -> None:
         """Test case for submit_jobs
 

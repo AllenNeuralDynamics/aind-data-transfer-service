@@ -20,6 +20,7 @@ Method | HTTP request | Description
 [**list_step_presets_v3**](DefaultApi.md#list_step_presets_v3) | **GET** /api/v3/step_presets | List Step Presets V3
 [**put_modality_parameter**](DefaultApi.md#put_modality_parameter) | **PUT** /api/{version}/parameters/job_types/{job_type}/tasks/{task_id}/{modality} | Put Parameter
 [**put_parameter**](DefaultApi.md#put_parameter) | **PUT** /api/{version}/parameters/job_types/{job_type}/tasks/{task_id} | Put Parameter
+[**put_step_preset_v3**](DefaultApi.md#put_step_preset_v3) | **PUT** /api/v3/step_presets/{step}/{preset} | Put Step Preset V3
 [**submit_jobs**](DefaultApi.md#submit_jobs) | **POST** /api/v2/submit_jobs | Submit Jobs V2
 [**submit_jobs_v3**](DefaultApi.md#submit_jobs_v3) | **POST** /api/v3/submit_jobs | Submit Jobs V3
 [**validate_csv**](DefaultApi.md#validate_csv) | **POST** /api/v2/validate_csv | Validate Csv
@@ -1182,7 +1183,7 @@ async with aind_data_transfer_service_async_client.ApiClient(configuration) as a
     version = 'version_example' # str | 
     job_type = 'job_type_example' # str | 
     task_id = 'task_id_example' # str | 
-    request_body = None # Dict[str, Optional[object]] | 
+    request_body = None # Dict[str, object] | 
 
     try:
         # Put Parameter
@@ -1203,6 +1204,85 @@ Name | Type | Description  | Notes
  **version** | **str**|  | 
  **job_type** | **str**|  | 
  **task_id** | **str**|  | 
+ **request_body** | [**Dict[str, object]**](object.md)|  | 
+
+### Return type
+
+[**ParameterResponse**](ParameterResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | Successful Response |  -  |
+**400** | Invalid parameter |  -  |
+**401** | User not signed in |  -  |
+**500** | Internal error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **put_step_preset_v3**
+> ParameterResponse put_step_preset_v3(step, preset, request_body)
+
+Put Step Preset V3
+
+Set a v3 step preset in AWS param store based on step and preset name.
+
+Returns
+-------
+JSONResponse
+
+### Example
+
+
+```python
+import aind_data_transfer_service_async_client
+from aind_data_transfer_service_async_client.models.parameter_response import ParameterResponse
+from aind_data_transfer_service_async_client.rest import ApiException
+from pprint import pprint
+
+# Defining the host is optional and defaults to https://aind-data-transfer-service
+# See configuration.py for a list of all supported configuration parameters.
+configuration = aind_data_transfer_service_async_client.Configuration(
+    host = "https://aind-data-transfer-service"
+)
+
+
+# Enter a context with an instance of the API client
+async with aind_data_transfer_service_async_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = aind_data_transfer_service_async_client.DefaultApi(api_client)
+    step = 'step_example' # str | 
+    preset = 'preset_example' # str | 
+    request_body = None # Dict[str, Optional[object]] | 
+
+    try:
+        # Put Step Preset V3
+        api_response = await api_instance.put_step_preset_v3(step, preset, request_body)
+        print("The response of DefaultApi->put_step_preset_v3:\n")
+        pprint(api_response)
+    except Exception as e:
+        print("Exception when calling DefaultApi->put_step_preset_v3: %s\n" % e)
+```
+
+
+
+### Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **step** | **str**|  | 
+ **preset** | **str**|  | 
  **request_body** | [**Dict[str, Optional[object]]**](object.md)|  | 
 
 ### Return type
@@ -1374,7 +1454,6 @@ No authorization required
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **200** | Successful Response |  -  |
-**403** | v3 submissions are turned off |  -  |
 **406** | Invalid request |  -  |
 **500** | Internal error |  -  |
 
@@ -1460,8 +1539,8 @@ Validate Csv V3
 
 Validate a csv or xlsx file of v2 or v3 jobs. Return parsed contents as json.
 
-The transfer_version form field sets whether the rows are v2 or v3 jobs, and
-defaults to v2.
+The transfer_version form field sets whether the rows are v2 or v3 jobs. If it isn't
+set, files with a data_root column are v3 and other files are v2.
 
 Returns
 -------
@@ -1488,7 +1567,7 @@ async with aind_data_transfer_service_async_client.ApiClient(configuration) as a
     # Create an instance of the API class
     api_instance = aind_data_transfer_service_async_client.DefaultApi(api_client)
     file = None # bytes | 
-    transfer_version = 'v2' # str | Version of the jobs in the file. (optional) (default to 'v2')
+    transfer_version = 'transfer_version_example' # str | Version of the jobs in the file. If not set, files with a data_root column are v3 and other files are v2. (optional)
 
     try:
         # Validate Csv V3
@@ -1507,7 +1586,7 @@ async with aind_data_transfer_service_async_client.ApiClient(configuration) as a
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **file** | **bytes**|  | 
- **transfer_version** | **str**| Version of the jobs in the file. | [optional] [default to &#39;v2&#39;]
+ **transfer_version** | **str**| Version of the jobs in the file. If not set, files with a data_root column are v3 and other files are v2. | [optional] 
 
 ### Return type
 

@@ -106,6 +106,7 @@ Class | Method | HTTP request | Description
 *DefaultApi* | [**list_step_presets_v3**](docs/DefaultApi.md#list_step_presets_v3) | **GET** /api/v3/step_presets | List Step Presets V3
 *DefaultApi* | [**put_modality_parameter**](docs/DefaultApi.md#put_modality_parameter) | **PUT** /api/{version}/parameters/job_types/{job_type}/tasks/{task_id}/{modality} | Put Parameter
 *DefaultApi* | [**put_parameter**](docs/DefaultApi.md#put_parameter) | **PUT** /api/{version}/parameters/job_types/{job_type}/tasks/{task_id} | Put Parameter
+*DefaultApi* | [**put_step_preset_v3**](docs/DefaultApi.md#put_step_preset_v3) | **PUT** /api/v3/step_presets/{step}/{preset} | Put Step Preset V3
 *DefaultApi* | [**submit_jobs**](docs/DefaultApi.md#submit_jobs) | **POST** /api/v2/submit_jobs | Submit Jobs V2
 *DefaultApi* | [**submit_jobs_v3**](docs/DefaultApi.md#submit_jobs_v3) | **POST** /api/v3/submit_jobs | Submit Jobs V3
 *DefaultApi* | [**validate_csv**](docs/DefaultApi.md#validate_csv) | **POST** /api/v2/validate_csv | Validate Csv
