@@ -5,15 +5,15 @@ Thank you for using ``aind-data-transfer-service``! This guide is
 intended for scientists and engineers in AIND that wish to upload data
 from our shared network drives (e.g., VAST) to the cloud.
 
+This guide covers v2 jobs. For v3 jobs, see the :doc:`UserGuideV3`.
+
 Concepts
 --------
 
 There are two important concepts that should be highlighted: Tasks and
 job_types.
 
--  The Task model can be imported from
-   aind_data_transfer_service.models.core.Task; however, it is simple to build
-   it as a python dictionary too. It has the following fields:
+-  A Task can be built as a python dictionary. It has the following fields:
 
    -  skip_task: Whether or not to skip a Task such as checking if the
       s3_folder already exists.
@@ -105,7 +105,7 @@ portal can be accessed at
 `http://aind-data-transfer-service/ <http://aind-data-transfer-service>`__
 
 -  Download the excel template file by clicking the
-   ``Job Submit Template`` link.
+   ``Job Submit Template`` link and selecting v2.
 
 -  If there are compatibility issues with the excel template, you can
    try saving it as a csv file and modifying the csv file
@@ -173,9 +173,11 @@ endpoint:
 
 ``http://aind-data-transfer-service/api/v2/submit_jobs``
 
-You may pip install aind-data-transfer-service for access to the Task model;
-however, this isn't strictly necessary. You can form the post request as a
-dictionary. The service will perform validation. 
+We recommend using the Python client, ``pip install
+aind-data-transfer-service-client``, which checks requests before sending
+them. You can also form the post request as a dictionary. The service will
+perform validation. The client uses the production server. For the dev server,
+use ``Configuration(server_index=1)``.
 
 **Note:** The ``user_email`` field is required in the SubmitJobRequestV2 model
 to receive notifications about job status.
