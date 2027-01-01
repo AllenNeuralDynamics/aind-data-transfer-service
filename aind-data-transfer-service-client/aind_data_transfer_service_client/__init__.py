@@ -79,6 +79,8 @@ __all__ = [
     "Slap2Platform",
     "SmartspimPlatform",
     "Spim",
+    "StepPresetInfo",
+    "StepPresetListResponse",
     "Stpt",
     "SubmitJobRequestV2",
     "SubmitJobRequestV3",
@@ -95,6 +97,8 @@ __all__ = [
     "UploadJobConfigsV3",
     "ValidateCsvData",
     "ValidateCsvResponse",
+    "ValidateCsvV3Data",
+    "ValidateCsvV3Response",
     "ValidateJsonData",
     "ValidateJsonResponse",
 ]
@@ -165,6 +169,8 @@ from aind_data_transfer_service_client.models.slap2 import Slap2 as Slap2
 from aind_data_transfer_service_client.models.slap2_platform import Slap2Platform as Slap2Platform
 from aind_data_transfer_service_client.models.smartspim_platform import SmartspimPlatform as SmartspimPlatform
 from aind_data_transfer_service_client.models.spim import Spim as Spim
+from aind_data_transfer_service_client.models.step_preset_info import StepPresetInfo as StepPresetInfo
+from aind_data_transfer_service_client.models.step_preset_list_response import StepPresetListResponse as StepPresetListResponse
 from aind_data_transfer_service_client.models.stpt import Stpt as Stpt
 from aind_data_transfer_service_client.models.submit_job_request_v2 import SubmitJobRequestV2 as SubmitJobRequestV2
 from aind_data_transfer_service_client.models.submit_job_request_v3 import SubmitJobRequestV3 as SubmitJobRequestV3
@@ -181,6 +187,8 @@ from aind_data_transfer_service_client.models.upload_job_configs_v2_platform imp
 from aind_data_transfer_service_client.models.upload_job_configs_v3 import UploadJobConfigsV3 as UploadJobConfigsV3
 from aind_data_transfer_service_client.models.validate_csv_data import ValidateCsvData as ValidateCsvData
 from aind_data_transfer_service_client.models.validate_csv_response import ValidateCsvResponse as ValidateCsvResponse
+from aind_data_transfer_service_client.models.validate_csv_v3_data import ValidateCsvV3Data as ValidateCsvV3Data
+from aind_data_transfer_service_client.models.validate_csv_v3_response import ValidateCsvV3Response as ValidateCsvV3Response
 from aind_data_transfer_service_client.models.validate_json_data import ValidateJsonData as ValidateJsonData
 from aind_data_transfer_service_client.models.validate_json_response import ValidateJsonResponse as ValidateJsonResponse
 

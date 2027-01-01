@@ -570,6 +570,93 @@
         }
       }
     },
+    "/api/v3/validate_csv": {
+      "post": {
+        "summary": "Validate Csv V3",
+        "description": "Validate a csv or xlsx file of v2 or v3 jobs. Return parsed contents as json.\n\nThe transfer_version form field sets whether the rows are v2 or v3 jobs, and\ndefaults to v2.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "validate_csv_v3",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "transfer_version": {
+                    "type": "string",
+                    "enum": [
+                      "v2",
+                      "v3"
+                    ],
+                    "description": "Version of the jobs in the file.",
+                    "default": "v2"
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidateCsvV3Response"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Invalid file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidateCsvV3Response"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v3/job_upload_template": {
+      "get": {
+        "summary": "Download Job Template V3",
+        "description": "Get v3 job template as xlsx filestream for download.\n\nReturns\n-------\nStreamingResponse",
+        "operationId": "get_job_upload_template_v3",
+        "responses": {
+          "200": {
+            "description": "The job template as an xlsx file",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v2/parameters": {
       "get": {
         "summary": "List Parameters V2",
@@ -682,6 +769,193 @@
           },
           {
             "name": "modality",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v3/parameters": {
+      "get": {
+        "summary": "List Parameters V3",
+        "description": "List v3 job type parameters.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "list_parameters_v3",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v3/parameters/job_types/{job_type}/tasks/{task_id}": {
+      "get": {
+        "summary": "Get Parameter V3",
+        "description": "Get v3 parameter from AWS param store based on job_type and task_id.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "get_parameter_v3",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "job_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v3/parameters/job_types/{job_type}/tasks/{task_id}/{modality}": {
+      "get": {
+        "summary": "Get Parameter V3",
+        "description": "Get v3 parameter from AWS param store based on job_type and task_id.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "get_modality_parameter_v3",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "job_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "modality",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v3/step_presets": {
+      "get": {
+        "summary": "List Step Presets V3",
+        "description": "List v3 step presets.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "list_step_presets_v3",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepPresetListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v3/step_presets/{step}/{preset}": {
+      "get": {
+        "summary": "Get Step Preset V3",
+        "description": "Get a v3 step preset from AWS param store based on step and preset name.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "get_step_preset_v3",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "step",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "preset",
             "in": "path",
             "required": true,
             "schema": {
@@ -1367,6 +1641,77 @@
         "title": "ParameterResponse",
         "description": "Response with a job type parameter value."
       },
+      "StepPresetInfo": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "last_modified": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Modified"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step"
+          },
+          "preset": {
+            "type": "string",
+            "title": "Preset"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "last_modified",
+          "step",
+          "preset",
+          "version"
+        ],
+        "title": "StepPresetInfo",
+        "description": "Model for step preset info from AWS Parameter Store."
+      },
+      "StepPresetListResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/StepPresetInfo"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "data"
+        ],
+        "title": "StepPresetListResponse",
+        "description": "Response from listing step presets."
+      },
       "SubmitJobsData": {
         "properties": {
           "responses": {
@@ -1490,6 +1835,67 @@
         ],
         "title": "ValidateCsvResponse",
         "description": "Response from validating a csv or xlsx file."
+      },
+      "ValidateCsvV3Data": {
+        "properties": {
+          "transfer_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "v2",
+                  "v3"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Version",
+            "description": "Version of the jobs. Null if the file type or transfer_version is invalid."
+          },
+          "jobs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Jobs"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transfer_version",
+          "jobs",
+          "errors"
+        ],
+        "title": "ValidateCsvV3Data",
+        "description": "v2 or v3 jobs parsed from a csv or xlsx file, and any errors."
+      },
+      "ValidateCsvV3Response": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ValidateCsvV3Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "data"
+        ],
+        "title": "ValidateCsvV3Response",
+        "description": "Response from validating a csv or xlsx file of v2 or v3 jobs."
       },
       "ValidateJsonData": {
         "properties": {

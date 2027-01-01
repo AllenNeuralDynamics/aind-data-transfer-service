@@ -58,6 +58,8 @@ aind_data_transfer_service_client/models/slap2.py
 aind_data_transfer_service_client/models/slap2_platform.py
 aind_data_transfer_service_client/models/smartspim_platform.py
 aind_data_transfer_service_client/models/spim.py
+aind_data_transfer_service_client/models/step_preset_info.py
+aind_data_transfer_service_client/models/step_preset_list_response.py
 aind_data_transfer_service_client/models/stpt.py
 aind_data_transfer_service_client/models/submit_job_request_v2.py
 aind_data_transfer_service_client/models/submit_job_request_v3.py
@@ -74,6 +76,8 @@ aind_data_transfer_service_client/models/upload_job_configs_v2_platform.py
 aind_data_transfer_service_client/models/upload_job_configs_v3.py
 aind_data_transfer_service_client/models/validate_csv_data.py
 aind_data_transfer_service_client/models/validate_csv_response.py
+aind_data_transfer_service_client/models/validate_csv_v3_data.py
+aind_data_transfer_service_client/models/validate_csv_v3_response.py
 aind_data_transfer_service_client/models/validate_json_data.py
 aind_data_transfer_service_client/models/validate_json_response.py
 aind_data_transfer_service_client/py.typed
@@ -130,6 +134,8 @@ docs/Slap2.md
 docs/Slap2Platform.md
 docs/SmartspimPlatform.md
 docs/Spim.md
+docs/StepPresetInfo.md
+docs/StepPresetListResponse.md
 docs/Stpt.md
 docs/SubmitJobRequestV2.md
 docs/SubmitJobRequestV3.md
@@ -146,6 +152,8 @@ docs/UploadJobConfigsV2Platform.md
 docs/UploadJobConfigsV3.md
 docs/ValidateCsvData.md
 docs/ValidateCsvResponse.md
+docs/ValidateCsvV3Data.md
+docs/ValidateCsvV3Response.md
 docs/ValidateJsonData.md
 docs/ValidateJsonResponse.md
 pyproject.toml
@@ -206,6 +214,8 @@ test/test_slap2.py
 test/test_slap2_platform.py
 test/test_smartspim_platform.py
 test/test_spim.py
+test/test_step_preset_info.py
+test/test_step_preset_list_response.py
 test/test_stpt.py
 test/test_submit_job_request_v2.py
 test/test_submit_job_request_v3.py
@@ -222,6 +232,8 @@ test/test_upload_job_configs_v2_platform.py
 test/test_upload_job_configs_v3.py
 test/test_validate_csv_data.py
 test/test_validate_csv_response.py
+test/test_validate_csv_v3_data.py
+test/test_validate_csv_v3_response.py
 test/test_validate_json_data.py
 test/test_validate_json_response.py
 tox.ini

@@ -47,6 +47,13 @@ class TestDefaultApi(unittest.IsolatedAsyncioTestCase):
         """
         pass
 
+    async def test_get_job_upload_template_v3(self) -> None:
+        """Test case for get_job_upload_template_v3
+
+        Download Job Template V3
+        """
+        pass
+
     async def test_get_modality_parameter(self) -> None:
         """Test case for get_modality_parameter
 
@@ -54,10 +61,31 @@ class TestDefaultApi(unittest.IsolatedAsyncioTestCase):
         """
         pass
 
+    async def test_get_modality_parameter_v3(self) -> None:
+        """Test case for get_modality_parameter_v3
+
+        Get Parameter V3
+        """
+        pass
+
     async def test_get_parameter(self) -> None:
         """Test case for get_parameter
 
         Get Parameter V2
+        """
+        pass
+
+    async def test_get_parameter_v3(self) -> None:
+        """Test case for get_parameter_v3
+
+        Get Parameter V3
+        """
+        pass
+
+    async def test_get_step_preset_v3(self) -> None:
+        """Test case for get_step_preset_v3
+
+        Get Step Preset V3
         """
         pass
 
@@ -79,6 +107,20 @@ class TestDefaultApi(unittest.IsolatedAsyncioTestCase):
         """Test case for list_parameters
 
         List Parameters V2
+        """
+        pass
+
+    async def test_list_parameters_v3(self) -> None:
+        """Test case for list_parameters_v3
+
+        List Parameters V3
+        """
+        pass
+
+    async def test_list_step_presets_v3(self) -> None:
+        """Test case for list_step_presets_v3
+
+        List Step Presets V3
         """
         pass
 
@@ -114,6 +156,13 @@ class TestDefaultApi(unittest.IsolatedAsyncioTestCase):
         """Test case for validate_csv
 
         Validate Csv
+        """
+        pass
+
+    async def test_validate_csv_v3(self) -> None:
+        """Test case for validate_csv_v3
+
+        Validate Csv V3
         """
         pass
 

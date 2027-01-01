@@ -93,16 +93,23 @@ Class | Method | HTTP request | Description
 *DefaultApi* | [**cancel_job**](docs/DefaultApi.md#cancel_job) | **POST** /api/v2/cancel_job | Cancel Job
 *DefaultApi* | [**get_job_status_list**](docs/DefaultApi.md#get_job_status_list) | **GET** /api/v1/get_job_status_list | Get Job Status List
 *DefaultApi* | [**get_job_upload_template**](docs/DefaultApi.md#get_job_upload_template) | **GET** /api/job_upload_template | Download Job Template
+*DefaultApi* | [**get_job_upload_template_v3**](docs/DefaultApi.md#get_job_upload_template_v3) | **GET** /api/v3/job_upload_template | Download Job Template V3
 *DefaultApi* | [**get_modality_parameter**](docs/DefaultApi.md#get_modality_parameter) | **GET** /api/v2/parameters/job_types/{job_type}/tasks/{task_id}/{modality} | Get Parameter V2
+*DefaultApi* | [**get_modality_parameter_v3**](docs/DefaultApi.md#get_modality_parameter_v3) | **GET** /api/v3/parameters/job_types/{job_type}/tasks/{task_id}/{modality} | Get Parameter V3
 *DefaultApi* | [**get_parameter**](docs/DefaultApi.md#get_parameter) | **GET** /api/v2/parameters/job_types/{job_type}/tasks/{task_id} | Get Parameter V2
+*DefaultApi* | [**get_parameter_v3**](docs/DefaultApi.md#get_parameter_v3) | **GET** /api/v3/parameters/job_types/{job_type}/tasks/{task_id} | Get Parameter V3
+*DefaultApi* | [**get_step_preset_v3**](docs/DefaultApi.md#get_step_preset_v3) | **GET** /api/v3/step_presets/{step}/{preset} | Get Step Preset V3
 *DefaultApi* | [**get_task_logs**](docs/DefaultApi.md#get_task_logs) | **GET** /api/v1/get_task_logs | Get Task Logs
 *DefaultApi* | [**get_tasks_list**](docs/DefaultApi.md#get_tasks_list) | **GET** /api/v1/get_tasks_list | Get Tasks List
 *DefaultApi* | [**list_parameters**](docs/DefaultApi.md#list_parameters) | **GET** /api/v2/parameters | List Parameters V2
+*DefaultApi* | [**list_parameters_v3**](docs/DefaultApi.md#list_parameters_v3) | **GET** /api/v3/parameters | List Parameters V3
+*DefaultApi* | [**list_step_presets_v3**](docs/DefaultApi.md#list_step_presets_v3) | **GET** /api/v3/step_presets | List Step Presets V3
 *DefaultApi* | [**put_modality_parameter**](docs/DefaultApi.md#put_modality_parameter) | **PUT** /api/{version}/parameters/job_types/{job_type}/tasks/{task_id}/{modality} | Put Parameter
 *DefaultApi* | [**put_parameter**](docs/DefaultApi.md#put_parameter) | **PUT** /api/{version}/parameters/job_types/{job_type}/tasks/{task_id} | Put Parameter
 *DefaultApi* | [**submit_jobs**](docs/DefaultApi.md#submit_jobs) | **POST** /api/v2/submit_jobs | Submit Jobs V2
 *DefaultApi* | [**submit_jobs_v3**](docs/DefaultApi.md#submit_jobs_v3) | **POST** /api/v3/submit_jobs | Submit Jobs V3
 *DefaultApi* | [**validate_csv**](docs/DefaultApi.md#validate_csv) | **POST** /api/v2/validate_csv | Validate Csv
+*DefaultApi* | [**validate_csv_v3**](docs/DefaultApi.md#validate_csv_v3) | **POST** /api/v3/validate_csv | Validate Csv V3
 *DefaultApi* | [**validate_json**](docs/DefaultApi.md#validate_json) | **POST** /api/v2/validate_json | Validate Json V2
 *DefaultApi* | [**validate_json_v3**](docs/DefaultApi.md#validate_json_v3) | **POST** /api/v3/validate_json | Validate Json V3
 
@@ -160,6 +167,8 @@ Class | Method | HTTP request | Description
  - [Slap2Platform](docs/Slap2Platform.md)
  - [SmartspimPlatform](docs/SmartspimPlatform.md)
  - [Spim](docs/Spim.md)
+ - [StepPresetInfo](docs/StepPresetInfo.md)
+ - [StepPresetListResponse](docs/StepPresetListResponse.md)
  - [Stpt](docs/Stpt.md)
  - [SubmitJobRequestV2](docs/SubmitJobRequestV2.md)
  - [SubmitJobRequestV3](docs/SubmitJobRequestV3.md)
@@ -176,6 +185,8 @@ Class | Method | HTTP request | Description
  - [UploadJobConfigsV3](docs/UploadJobConfigsV3.md)
  - [ValidateCsvData](docs/ValidateCsvData.md)
  - [ValidateCsvResponse](docs/ValidateCsvResponse.md)
+ - [ValidateCsvV3Data](docs/ValidateCsvV3Data.md)
+ - [ValidateCsvV3Response](docs/ValidateCsvV3Response.md)
  - [ValidateJsonData](docs/ValidateJsonData.md)
  - [ValidateJsonResponse](docs/ValidateJsonResponse.md)
 

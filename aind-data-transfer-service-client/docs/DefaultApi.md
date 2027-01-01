@@ -7,16 +7,23 @@ Method | HTTP request | Description
 [**cancel_job**](DefaultApi.md#cancel_job) | **POST** /api/v2/cancel_job | Cancel Job
 [**get_job_status_list**](DefaultApi.md#get_job_status_list) | **GET** /api/v1/get_job_status_list | Get Job Status List
 [**get_job_upload_template**](DefaultApi.md#get_job_upload_template) | **GET** /api/job_upload_template | Download Job Template
+[**get_job_upload_template_v3**](DefaultApi.md#get_job_upload_template_v3) | **GET** /api/v3/job_upload_template | Download Job Template V3
 [**get_modality_parameter**](DefaultApi.md#get_modality_parameter) | **GET** /api/v2/parameters/job_types/{job_type}/tasks/{task_id}/{modality} | Get Parameter V2
+[**get_modality_parameter_v3**](DefaultApi.md#get_modality_parameter_v3) | **GET** /api/v3/parameters/job_types/{job_type}/tasks/{task_id}/{modality} | Get Parameter V3
 [**get_parameter**](DefaultApi.md#get_parameter) | **GET** /api/v2/parameters/job_types/{job_type}/tasks/{task_id} | Get Parameter V2
+[**get_parameter_v3**](DefaultApi.md#get_parameter_v3) | **GET** /api/v3/parameters/job_types/{job_type}/tasks/{task_id} | Get Parameter V3
+[**get_step_preset_v3**](DefaultApi.md#get_step_preset_v3) | **GET** /api/v3/step_presets/{step}/{preset} | Get Step Preset V3
 [**get_task_logs**](DefaultApi.md#get_task_logs) | **GET** /api/v1/get_task_logs | Get Task Logs
 [**get_tasks_list**](DefaultApi.md#get_tasks_list) | **GET** /api/v1/get_tasks_list | Get Tasks List
 [**list_parameters**](DefaultApi.md#list_parameters) | **GET** /api/v2/parameters | List Parameters V2
+[**list_parameters_v3**](DefaultApi.md#list_parameters_v3) | **GET** /api/v3/parameters | List Parameters V3
+[**list_step_presets_v3**](DefaultApi.md#list_step_presets_v3) | **GET** /api/v3/step_presets | List Step Presets V3
 [**put_modality_parameter**](DefaultApi.md#put_modality_parameter) | **PUT** /api/{version}/parameters/job_types/{job_type}/tasks/{task_id}/{modality} | Put Parameter
 [**put_parameter**](DefaultApi.md#put_parameter) | **PUT** /api/{version}/parameters/job_types/{job_type}/tasks/{task_id} | Put Parameter
 [**submit_jobs**](DefaultApi.md#submit_jobs) | **POST** /api/v2/submit_jobs | Submit Jobs V2
 [**submit_jobs_v3**](DefaultApi.md#submit_jobs_v3) | **POST** /api/v3/submit_jobs | Submit Jobs V3
 [**validate_csv**](DefaultApi.md#validate_csv) | **POST** /api/v2/validate_csv | Validate Csv
+[**validate_csv_v3**](DefaultApi.md#validate_csv_v3) | **POST** /api/v3/validate_csv | Validate Csv V3
 [**validate_json**](DefaultApi.md#validate_json) | **POST** /api/v2/validate_json | Validate Json V2
 [**validate_json_v3**](DefaultApi.md#validate_json_v3) | **POST** /api/v3/validate_json | Validate Json V3
 
@@ -247,6 +254,74 @@ No authorization required
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
+# **get_job_upload_template_v3**
+> bytes get_job_upload_template_v3()
+
+Download Job Template V3
+
+Get v3 job template as xlsx filestream for download.
+
+Returns
+-------
+StreamingResponse
+
+### Example
+
+
+```python
+import aind_data_transfer_service_client
+from aind_data_transfer_service_client.rest import ApiException
+from pprint import pprint
+
+# Defining the host is optional and defaults to https://aind-data-transfer-service
+# See configuration.py for a list of all supported configuration parameters.
+configuration = aind_data_transfer_service_client.Configuration(
+    host = "https://aind-data-transfer-service"
+)
+
+
+# Enter a context with an instance of the API client
+with aind_data_transfer_service_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = aind_data_transfer_service_client.DefaultApi(api_client)
+
+    try:
+        # Download Job Template V3
+        api_response = api_instance.get_job_upload_template_v3()
+        print("The response of DefaultApi->get_job_upload_template_v3:\n")
+        pprint(api_response)
+    except Exception as e:
+        print("Exception when calling DefaultApi->get_job_upload_template_v3: %s\n" % e)
+```
+
+
+
+### Parameters
+
+This endpoint does not need any parameter.
+
+### Return type
+
+**bytes**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/json
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | The job template as an xlsx file |  -  |
+**500** | Internal error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
 # **get_modality_parameter**
 > ParameterResponse get_modality_parameter(job_type, task_id, modality)
 
@@ -289,6 +364,83 @@ with aind_data_transfer_service_client.ApiClient(configuration) as api_client:
         pprint(api_response)
     except Exception as e:
         print("Exception when calling DefaultApi->get_modality_parameter: %s\n" % e)
+```
+
+
+
+### Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **job_type** | **str**|  | 
+ **task_id** | **str**|  | 
+ **modality** | **str**|  | 
+
+### Return type
+
+[**ParameterResponse**](ParameterResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | Successful Response |  -  |
+**500** | Internal error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **get_modality_parameter_v3**
+> ParameterResponse get_modality_parameter_v3(job_type, task_id, modality)
+
+Get Parameter V3
+
+Get v3 parameter from AWS param store based on job_type and task_id.
+
+Returns
+-------
+JSONResponse
+
+### Example
+
+
+```python
+import aind_data_transfer_service_client
+from aind_data_transfer_service_client.models.parameter_response import ParameterResponse
+from aind_data_transfer_service_client.rest import ApiException
+from pprint import pprint
+
+# Defining the host is optional and defaults to https://aind-data-transfer-service
+# See configuration.py for a list of all supported configuration parameters.
+configuration = aind_data_transfer_service_client.Configuration(
+    host = "https://aind-data-transfer-service"
+)
+
+
+# Enter a context with an instance of the API client
+with aind_data_transfer_service_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = aind_data_transfer_service_client.DefaultApi(api_client)
+    job_type = 'job_type_example' # str | 
+    task_id = 'task_id_example' # str | 
+    modality = 'modality_example' # str | 
+
+    try:
+        # Get Parameter V3
+        api_response = api_instance.get_modality_parameter_v3(job_type, task_id, modality)
+        print("The response of DefaultApi->get_modality_parameter_v3:\n")
+        pprint(api_response)
+    except Exception as e:
+        print("Exception when calling DefaultApi->get_modality_parameter_v3: %s\n" % e)
 ```
 
 
@@ -376,6 +528,156 @@ Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **job_type** | **str**|  | 
  **task_id** | **str**|  | 
+
+### Return type
+
+[**ParameterResponse**](ParameterResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | Successful Response |  -  |
+**500** | Internal error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **get_parameter_v3**
+> ParameterResponse get_parameter_v3(job_type, task_id)
+
+Get Parameter V3
+
+Get v3 parameter from AWS param store based on job_type and task_id.
+
+Returns
+-------
+JSONResponse
+
+### Example
+
+
+```python
+import aind_data_transfer_service_client
+from aind_data_transfer_service_client.models.parameter_response import ParameterResponse
+from aind_data_transfer_service_client.rest import ApiException
+from pprint import pprint
+
+# Defining the host is optional and defaults to https://aind-data-transfer-service
+# See configuration.py for a list of all supported configuration parameters.
+configuration = aind_data_transfer_service_client.Configuration(
+    host = "https://aind-data-transfer-service"
+)
+
+
+# Enter a context with an instance of the API client
+with aind_data_transfer_service_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = aind_data_transfer_service_client.DefaultApi(api_client)
+    job_type = 'job_type_example' # str | 
+    task_id = 'task_id_example' # str | 
+
+    try:
+        # Get Parameter V3
+        api_response = api_instance.get_parameter_v3(job_type, task_id)
+        print("The response of DefaultApi->get_parameter_v3:\n")
+        pprint(api_response)
+    except Exception as e:
+        print("Exception when calling DefaultApi->get_parameter_v3: %s\n" % e)
+```
+
+
+
+### Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **job_type** | **str**|  | 
+ **task_id** | **str**|  | 
+
+### Return type
+
+[**ParameterResponse**](ParameterResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | Successful Response |  -  |
+**500** | Internal error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **get_step_preset_v3**
+> ParameterResponse get_step_preset_v3(step, preset)
+
+Get Step Preset V3
+
+Get a v3 step preset from AWS param store based on step and preset name.
+
+Returns
+-------
+JSONResponse
+
+### Example
+
+
+```python
+import aind_data_transfer_service_client
+from aind_data_transfer_service_client.models.parameter_response import ParameterResponse
+from aind_data_transfer_service_client.rest import ApiException
+from pprint import pprint
+
+# Defining the host is optional and defaults to https://aind-data-transfer-service
+# See configuration.py for a list of all supported configuration parameters.
+configuration = aind_data_transfer_service_client.Configuration(
+    host = "https://aind-data-transfer-service"
+)
+
+
+# Enter a context with an instance of the API client
+with aind_data_transfer_service_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = aind_data_transfer_service_client.DefaultApi(api_client)
+    step = 'step_example' # str | 
+    preset = 'preset_example' # str | 
+
+    try:
+        # Get Step Preset V3
+        api_response = api_instance.get_step_preset_v3(step, preset)
+        print("The response of DefaultApi->get_step_preset_v3:\n")
+        pprint(api_response)
+    except Exception as e:
+        print("Exception when calling DefaultApi->get_step_preset_v3: %s\n" % e)
+```
+
+
+
+### Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **step** | **str**|  | 
+ **preset** | **str**|  | 
 
 ### Return type
 
@@ -609,6 +911,142 @@ This endpoint does not need any parameter.
 ### Return type
 
 [**ParameterListResponse**](ParameterListResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | Successful Response |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **list_parameters_v3**
+> ParameterListResponse list_parameters_v3()
+
+List Parameters V3
+
+List v3 job type parameters.
+
+Returns
+-------
+JSONResponse
+
+### Example
+
+
+```python
+import aind_data_transfer_service_client
+from aind_data_transfer_service_client.models.parameter_list_response import ParameterListResponse
+from aind_data_transfer_service_client.rest import ApiException
+from pprint import pprint
+
+# Defining the host is optional and defaults to https://aind-data-transfer-service
+# See configuration.py for a list of all supported configuration parameters.
+configuration = aind_data_transfer_service_client.Configuration(
+    host = "https://aind-data-transfer-service"
+)
+
+
+# Enter a context with an instance of the API client
+with aind_data_transfer_service_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = aind_data_transfer_service_client.DefaultApi(api_client)
+
+    try:
+        # List Parameters V3
+        api_response = api_instance.list_parameters_v3()
+        print("The response of DefaultApi->list_parameters_v3:\n")
+        pprint(api_response)
+    except Exception as e:
+        print("Exception when calling DefaultApi->list_parameters_v3: %s\n" % e)
+```
+
+
+
+### Parameters
+
+This endpoint does not need any parameter.
+
+### Return type
+
+[**ParameterListResponse**](ParameterListResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | Successful Response |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **list_step_presets_v3**
+> StepPresetListResponse list_step_presets_v3()
+
+List Step Presets V3
+
+List v3 step presets.
+
+Returns
+-------
+JSONResponse
+
+### Example
+
+
+```python
+import aind_data_transfer_service_client
+from aind_data_transfer_service_client.models.step_preset_list_response import StepPresetListResponse
+from aind_data_transfer_service_client.rest import ApiException
+from pprint import pprint
+
+# Defining the host is optional and defaults to https://aind-data-transfer-service
+# See configuration.py for a list of all supported configuration parameters.
+configuration = aind_data_transfer_service_client.Configuration(
+    host = "https://aind-data-transfer-service"
+)
+
+
+# Enter a context with an instance of the API client
+with aind_data_transfer_service_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = aind_data_transfer_service_client.DefaultApi(api_client)
+
+    try:
+        # List Step Presets V3
+        api_response = api_instance.list_step_presets_v3()
+        print("The response of DefaultApi->list_step_presets_v3:\n")
+        pprint(api_response)
+    except Exception as e:
+        print("Exception when calling DefaultApi->list_step_presets_v3: %s\n" % e)
+```
+
+
+
+### Parameters
+
+This endpoint does not need any parameter.
+
+### Return type
+
+[**StepPresetListResponse**](StepPresetListResponse.md)
 
 ### Authorization
 
@@ -996,6 +1434,84 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**ValidateCsvResponse**](ValidateCsvResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: multipart/form-data
+ - **Accept**: application/json
+
+### HTTP response details
+
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | Successful Response |  -  |
+**406** | Invalid file |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **validate_csv_v3**
+> ValidateCsvV3Response validate_csv_v3(file, transfer_version=transfer_version)
+
+Validate Csv V3
+
+Validate a csv or xlsx file of v2 or v3 jobs. Return parsed contents as json.
+
+The transfer_version form field sets whether the rows are v2 or v3 jobs, and
+defaults to v2.
+
+Returns
+-------
+JSONResponse
+
+### Example
+
+
+```python
+import aind_data_transfer_service_client
+from aind_data_transfer_service_client.models.validate_csv_v3_response import ValidateCsvV3Response
+from aind_data_transfer_service_client.rest import ApiException
+from pprint import pprint
+
+# Defining the host is optional and defaults to https://aind-data-transfer-service
+# See configuration.py for a list of all supported configuration parameters.
+configuration = aind_data_transfer_service_client.Configuration(
+    host = "https://aind-data-transfer-service"
+)
+
+
+# Enter a context with an instance of the API client
+with aind_data_transfer_service_client.ApiClient(configuration) as api_client:
+    # Create an instance of the API class
+    api_instance = aind_data_transfer_service_client.DefaultApi(api_client)
+    file = None # bytes | 
+    transfer_version = 'v2' # str | Version of the jobs in the file. (optional) (default to 'v2')
+
+    try:
+        # Validate Csv V3
+        api_response = api_instance.validate_csv_v3(file, transfer_version=transfer_version)
+        print("The response of DefaultApi->validate_csv_v3:\n")
+        pprint(api_response)
+    except Exception as e:
+        print("Exception when calling DefaultApi->validate_csv_v3: %s\n" % e)
+```
+
+
+
+### Parameters
+
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **file** | **bytes**|  | 
+ **transfer_version** | **str**| Version of the jobs in the file. | [optional] [default to &#39;v2&#39;]
+
+### Return type
+
+[**ValidateCsvV3Response**](ValidateCsvV3Response.md)
 
 ### Authorization
 
