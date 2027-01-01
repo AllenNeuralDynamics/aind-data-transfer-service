@@ -1,11 +1,13 @@
 """Calls to AWS Parameter Store for job type parameters."""
 
+import asyncio
 import json
 import logging
 import re
 from typing import List, Optional
 
 import boto3
+from fastapi_cache.decorator import cache
 from mypy_boto3_ssm.type_defs import PutParameterResultTypeDef
 
 from aind_data_transfer_service_server.models.internal import (
@@ -14,7 +16,8 @@ from aind_data_transfer_service_server.models.internal import (
 from aind_data_transfer_service_server.settings import settings
 
 
-def get_job_types(version: Optional[str] = None) -> List[str]:
+@cache(300)
+async def get_job_types(version: Optional[str] = None) -> List[str]:
     """
     Get a list of job_types.
 
@@ -26,7 +29,7 @@ def get_job_types(version: Optional[str] = None) -> List[str]:
     -------
     List[str]
     """
-    params = get_parameter_infos(version)
+    params = await asyncio.to_thread(get_parameter_infos, version)
     job_types = list(set([p.job_type for p in params]))
     return job_types
 

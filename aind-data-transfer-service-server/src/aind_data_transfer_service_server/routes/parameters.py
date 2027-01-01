@@ -1,5 +1,6 @@
 """Routes to view and update job type parameters."""
 
+import asyncio
 import json
 import logging
 
@@ -127,7 +128,9 @@ async def put_parameter(request: Request) -> JSONResponse:
         logging.info(f"Received request from {user} to set parameter {param_name}")
         param_value = await request.json()
         logging.info(f"Setting parameter {param_name} to {param_value}")
-        result = put_parameter_value(param_name=param_name, param_value=param_value)
+        result = await asyncio.to_thread(
+            put_parameter_value, param_name=param_name, param_value=param_value
+        )
         logging.info(result)
         return JSONResponse(
             content={

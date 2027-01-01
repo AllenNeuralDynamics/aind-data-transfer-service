@@ -15,6 +15,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from starlette.routing import Route
 
 from aind_data_transfer_service_server import __version__ as service_version
+from aind_data_transfer_service_server.airflow import airflow_client_lifespan
 from aind_data_transfer_service_server.models.api import (
     CancelJobRequest,
 )
@@ -59,7 +60,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         FastAPICache.init(RedisBackend(redis), prefix="fastapi-cache")
     else:
         FastAPICache.init(InMemoryBackend(), prefix="fastapi-cache")
-    yield
+    async with airflow_client_lifespan():
+        yield
 
 
 app = FastAPI(
