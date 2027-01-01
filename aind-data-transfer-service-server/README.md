@@ -5,7 +5,7 @@
 ![Interrogate](https://img.shields.io/badge/interrogate-100.0%25-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-![Python](https://img.shields.io/badge/python->=3.10,<=3.13-blue?logo=python)
+![Python](https://img.shields.io/badge/python->=3.11,<=3.13-blue?logo=python)
 ![support](https://img.shields.io/badge/support-supported-brightgreen)
 
 This service can be used to upload data stored in shared network drives (e.g., VAST) to the Cloud. It uses FastAPI/Starlette to process a job submission csv/xlsx file or JSON payload, and triggers a data transfer job in an on-premise HPC. Based on the information provided in the job submission, the data upload process fetches the appropriate metadata and starts the upload process.
