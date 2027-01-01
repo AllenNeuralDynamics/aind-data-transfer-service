@@ -9,13 +9,12 @@ It is recommended to specify a job_type to set these configs.
 
 from datetime import datetime
 
-import requests
 from aind_data_schema_models.modalities import Modality
-
-from aind_data_transfer_service.models.core import (
+from aind_data_transfer_service_client import (
+    ApiClient,
+    Configuration,
+    DefaultApi,
     SubmitJobRequestV2,
-    Task,
-    UploadJobConfigsV2,
 )
 
 # The job_type contains the default settings for compression and Code Ocean
@@ -25,7 +24,7 @@ job_type = "default"
 acq_datetime = datetime(2023, 4, 3, 18, 17, 7)
 
 # As default, compression won't be run.
-ecephys_task = Task(
+ecephys_task = dict(
     job_settings={
         "input_source": (
             "/allen/aind/scratch/svc_aind_upload/test_data_sets/"
@@ -40,7 +39,7 @@ modality_transformation_settings = {"ecephys": ecephys_task}
 aind_metadata_mapper_version = "1.1.0"
 
 # Runs the aind_metadata_mapper.gather_metadata module
-gather_preliminary_metadata = Task(
+gather_preliminary_metadata = dict(
     image_version=aind_metadata_mapper_version,
     job_settings={
         "metadata_dir": (
@@ -59,7 +58,7 @@ gather_preliminary_metadata = Task(
 )
 
 # Runs the aind_metadata_mapper.gather_processing_job module
-gather_final_metadata = Task(
+gather_final_metadata = dict(
     image_version=aind_metadata_mapper_version,
     command_script=(
         "#!/bin/bash \nsingularity exec --cleanenv "
@@ -72,8 +71,8 @@ gather_final_metadata = Task(
 # Set docdb_version to register assets to the v2 docdb metadata collection
 docdb_version = "v2"
 
-register_data_asset = Task(job_settings={"docdb_version": docdb_version})
-get_codeocean_asset_id = Task(job_settings={"docdb_version": docdb_version})
+register_data_asset = dict(job_settings={"docdb_version": docdb_version})
+get_codeocean_asset_id = dict(job_settings={"docdb_version": docdb_version})
 
 # For extra validation on the pipeline_monitor_settings field, you can import
 # the pydantic model by pip installing aind-codeocean-pipeline-monitor
@@ -98,7 +97,7 @@ docdb_settings = {
     "results_bucket": "codeocean-s3datasetsbucket-1u41qdg42ur9",
 }
 
-ecephys_codeocean_pipeline_settings = Task(
+ecephys_codeocean_pipeline_settings = dict(
     skip_task=False,
     job_settings={
         # "pipeline_monitor_capsule_id": ...,
@@ -124,10 +123,10 @@ ecephys_codeocean_pipeline_settings = Task(
 codeocean_pipeline_settings = {"ecephys": ecephys_codeocean_pipeline_settings}
 
 
-upload_job_configs_v2 = UploadJobConfigsV2(
+upload_job_configs_v2 = dict(
     job_type=job_type,
     project_name="Ephys Platform",
-    modalities=[Modality.ECEPHYS],
+    modalities=[Modality.ECEPHYS.model_dump(mode="json")],
     subject_id="655019",
     acq_datetime=acq_datetime,
     tasks={
@@ -143,23 +142,21 @@ upload_job_configs_v2 = UploadJobConfigsV2(
 # Please provide your email to receive notifications about the job status.
 user_email = "user@example.com"
 
-submit_request_v2 = SubmitJobRequestV2(
-    user_email=user_email,
-    upload_jobs=[upload_job_configs_v2],
+submit_request_v2 = SubmitJobRequestV2.from_dict(
+    dict(
+        user_email=user_email,
+        upload_jobs=[upload_job_configs_v2],
+    )
 )
 
-post_request_content = submit_request_v2.model_dump(
-    mode="json", exclude_none=True
-)
+# Please use the production server for submitting jobs and the dev server
+# for running tests. The client uses the production server by default.
+# configuration = Configuration()
+configuration = Configuration(server_index=1)  # For testing
 
-# Please use the production endpoint for submitting jobs and the dev endpoint
-# for running tests.
-# endpoint = "http://aind-data-transfer-service"
-endpoint = "http://aind-data-transfer-service-dev"  # For testing
-
-submit_job_response = requests.post(
-    url=f"{endpoint}/api/v2/submit_jobs",
-    json=post_request_content,
-)
-print(submit_job_response.status_code)
-print(submit_job_response.json())
+with ApiClient(configuration) as api_client:
+    api = DefaultApi(api_client)
+    # Raises an ApiException with the validation errors if the request is
+    # invalid.
+    submit_job_response = api.submit_jobs(submit_request_v2)
+    print(submit_job_response)
