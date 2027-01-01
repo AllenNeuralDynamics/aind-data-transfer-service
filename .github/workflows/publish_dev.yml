@@ -63,4 +63,5 @@ jobs:
         pull: "--rebase --autostash"
         add: >-
           ["aind-data-transfer-service-client",
-          "aind-data-transfer-service-async-client"]
+          "aind-data-transfer-service-async-client",
+          "openapi.json"]
