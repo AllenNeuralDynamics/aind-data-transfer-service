@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 SERVER=aind-data-transfer-service-server
 VERSION="${1:-$(uv version --short --project "$SERVER")}"
 
-uv run --project "$SERVER" --no-dev --extra server python scripts/generate_openapi.py openapi.json
+uv run --project "$SERVER" --no-dev python scripts/generate_openapi.py openapi.json
 
 generate() {
   local config=$1 output=$2

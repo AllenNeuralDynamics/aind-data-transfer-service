@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
-from requests import Response
+from httpx2 import Request, Response
 
 
 @pytest.mark.asyncio
@@ -27,7 +27,7 @@ class TestPages:
         assert response.status_code == 200
         assert "Jobs Submitted:" in response.text
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_tasks_table_success(
         self,
         mock_get: MagicMock,
@@ -36,9 +36,11 @@ class TestPages:
         list_task_instances_response: dict,
     ) -> None:
         """Tests that job tasks table renders as expected."""
-        mock_response = Response()
-        mock_response.status_code = 200
-        mock_response._content = json.dumps(list_task_instances_response).encode("utf-8")
+        mock_response = Response(
+            200,
+            content=json.dumps(list_task_instances_response).encode("utf-8"),
+            request=Request("GET", "http://test"),
+        )
         mock_get.return_value = mock_response
 
         response = client.get(
@@ -50,14 +52,16 @@ class TestPages:
         assert "Task ID" in response.text
         assert "Try Number" in response.text
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_tasks_table_failure(
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
         """Tests that job status table renders error message from airflow."""
-        mock_response = Response()
-        mock_response.status_code = 500
-        mock_response._content = json.dumps({"message": "test airflow error"}).encode("utf-8")
+        mock_response = Response(
+            500,
+            content=json.dumps({"message": "test airflow error"}).encode("utf-8"),
+            request=Request("GET", "http://test"),
+        )
         mock_get.return_value = mock_response
         response = client.get(
             "/job_tasks_table",
@@ -73,7 +77,7 @@ class TestPages:
         assert "Error retrieving job tasks list from airflow" in response.text
         assert "test airflow error" in response.text
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_tasks_table_airflow_unreachable(
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -88,14 +92,14 @@ class TestPages:
         assert "secret detail" not in response.text
         assert "secret detail" in caplog.text
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_logs_success(
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
         """Tests that task logs page renders as expected."""
-        mock_response = Response()
-        mock_response.status_code = 200
-        mock_response._content = b"mock log content"
+        mock_response = Response(
+            200, content=b"mock log content", request=Request("GET", "http://test")
+        )
         mock_get.return_value = mock_response
         response = client.get(
             "/task_logs",
@@ -111,14 +115,16 @@ class TestPages:
         assert response.status_code == 200
         assert "mock log content" in response.text
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_logs_failure(
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
         """Tests that task logs page renders error message from airflow."""
-        mock_response = Response()
-        mock_response.status_code = 500
-        mock_response._content = json.dumps({"message": "test airflow error"}).encode("utf-8")
+        mock_response = Response(
+            500,
+            content=json.dumps({"message": "test airflow error"}).encode("utf-8"),
+            request=Request("GET", "http://test"),
+        )
         mock_get.return_value = mock_response
         response = client.get(
             "/task_logs",
@@ -189,7 +195,7 @@ class TestPages:
         assert 0 == len(caplog.messages)
         assert response.status_code == 307
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_logs_airflow_unreachable(
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:

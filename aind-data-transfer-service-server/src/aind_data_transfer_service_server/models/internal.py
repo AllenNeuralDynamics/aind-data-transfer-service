@@ -2,12 +2,14 @@
 
 import ast
 from datetime import datetime, timedelta, timezone
-from typing import ClassVar, List, Optional, Union
+from typing import TYPE_CHECKING, ClassVar, List, Optional, Union
 
 from aind_data_schema_models.modalities import Modality
-from mypy_boto3_ssm.type_defs import ParameterMetadataTypeDef
 from pydantic import AwareDatetime, BaseModel, Field, field_validator
 from starlette.datastructures import QueryParams
+
+if TYPE_CHECKING:
+    from mypy_boto3_ssm.type_defs import ParameterMetadataTypeDef
 
 
 class AirflowDagRun(BaseModel):
@@ -39,7 +41,7 @@ class AirflowDagRunsResponse(BaseModel):
 class AirflowDagRunsRequestParameters(BaseModel):
     """Model for parameters when requesting info from dag_runs endpoint."""
 
-    dag_ids: list[str] = ["transform_and_upload", "transform_and_upload_v2"]
+    dag_ids: list[str] = ["transform_and_upload_v2"]
     page_limit: int = 250  # Increased from 100 to reduce total requests
     page_offset: int = 0
     states: Optional[list[str]] = []
@@ -218,9 +220,6 @@ class JobStatus(BaseModel):
         """
         name = airflow_dag_run.conf.get("s3_prefix", "")
         job_type = airflow_dag_run.conf.get("job_type", "")
-        # v1 job_type is in CO configs
-        if job_type == "":
-            job_type = airflow_dag_run.conf.get("codeocean_configs", {}).get("job_type", "")
         return cls(
             dag_id=airflow_dag_run.dag_id,
             end_time=airflow_dag_run.end_date,
@@ -298,16 +297,16 @@ class JobParamInfo(BaseModel):
     job_type: str = Field(..., pattern=r"^[^\s/]+$")
     task_id: str = Field(..., pattern=r"^[^\s/]+$")
     modality: Optional[str]
-    version: Optional[str] = Field(..., pattern=r"^(v1|v2)?$")
+    version: str = Field(..., pattern=r"^v2$")
 
     @classmethod
     def from_aws_describe_parameter(
         cls,
-        parameter: ParameterMetadataTypeDef,
+        parameter: "ParameterMetadataTypeDef",
         job_type: str,
         task_id: str,
         modality: Optional[str],
-        version: Optional[str],
+        version: str,
     ) -> "JobParamInfo":
         """
         Map the parameter to the model.
@@ -318,7 +317,7 @@ class JobParamInfo(BaseModel):
         job_type : str
         task_id : str
         modality : Optional[str]
-        version : Optional[str]
+        version : str
 
         Returns
         -------
@@ -334,7 +333,7 @@ class JobParamInfo(BaseModel):
         )
 
     @staticmethod
-    def get_parameter_prefix(prefix: str, version: Optional[str] = None) -> str:
+    def get_parameter_prefix(prefix: str, version: str) -> str:
         """
         Get the prefix for job_type parameters.
 
@@ -342,18 +341,16 @@ class JobParamInfo(BaseModel):
         ----------
         prefix : str
           Parameter Store prefix for job type parameters.
-        version : Optional[str]
+        version : str
 
         Returns
         -------
         str
         """
-        if version is None or version == "v1":
-            return prefix
         return f"{prefix}/{version}"
 
     @staticmethod
-    def get_parameter_regex(prefix: str, version: Optional[str] = None) -> str:
+    def get_parameter_regex(prefix: str, version: str) -> str:
         """
         Create the regex pattern to match the parameter name.
 
@@ -361,7 +358,7 @@ class JobParamInfo(BaseModel):
         ----------
         prefix : str
           Parameter Store prefix for job type parameters.
-        version : Optional[str]
+        version : str
 
         Returns
         -------
@@ -376,7 +373,7 @@ class JobParamInfo(BaseModel):
         job_type: str,
         task_id: str,
         modality: Optional[str],
-        version: Optional[str] = None,
+        version: str,
     ) -> str:
         """
         Create the parameter name from job_type and task_id.
@@ -388,7 +385,7 @@ class JobParamInfo(BaseModel):
         job_type : str
         task_id : str
         modality : Optional[str]
-        version : Optional[str]
+        version : str
 
         Returns
         -------

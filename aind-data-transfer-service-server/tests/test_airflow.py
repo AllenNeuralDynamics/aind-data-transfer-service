@@ -1,7 +1,7 @@
 """Tests airflow module."""
 
 import pytest
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from aind_data_transfer_service_server import airflow
 

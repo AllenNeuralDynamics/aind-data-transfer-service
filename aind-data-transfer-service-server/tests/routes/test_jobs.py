@@ -11,7 +11,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.responses import StreamingResponse
 from fastapi.testclient import TestClient
-from requests import Response
+from httpx2 import Request, Response
 
 from aind_data_transfer_service_server import (
     __version__ as aind_data_transfer_service_version,
@@ -51,7 +51,7 @@ SAMPLE_CSV_EMPTY_ROWS_2 = TEST_DIRECTORY / "resources" / "sample_empty_rows_2.cs
 class TestJobs:
     """Tests routes.jobs."""
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     async def test_get_job_status_list_default(
         self,
         mock_post: MagicMock,
@@ -60,13 +60,15 @@ class TestJobs:
         caplog: pytest.LogCaptureFixture,
     ) -> None:
         """Tests get_job_status_list gets paginated dagRuns using default limit and offset."""
-        mock_dag_runs_response = Response()
-        mock_dag_runs_response.status_code = 200
-        mock_dag_runs_response._content = json.dumps(list_dag_runs_response).encode("utf-8")
+        mock_dag_runs_response = Response(
+            200,
+            content=json.dumps(list_dag_runs_response).encode("utf-8"),
+            request=Request("GET", "http://test"),
+        )
         mock_post.return_value = mock_dag_runs_response
         expected_message = "Retrieved job status list from airflow"
         expected_default_params = {
-            "dag_ids": ["transform_and_upload", "transform_and_upload_v2"],
+            "dag_ids": ["transform_and_upload_v2"],
             "page_limit": 250,
             "page_offset": 0,
             "states": [],
@@ -151,7 +153,7 @@ class TestJobs:
         assert all(v is not None for v in posted_body.values())
         assert 1 == len(caplog.messages)
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     async def test_get_job_status_list_query_params(
         self,
         mock_post: MagicMock,
@@ -160,9 +162,11 @@ class TestJobs:
         caplog: pytest.LogCaptureFixture,
     ) -> None:
         """Tests get_job_status_list gets paginated dagRuns from airflow using query_params."""
-        mock_dag_runs_response = Response()
-        mock_dag_runs_response.status_code = 200
-        mock_dag_runs_response._content = json.dumps(list_dag_runs_response).encode("utf-8")
+        mock_dag_runs_response = Response(
+            200,
+            content=json.dumps(list_dag_runs_response).encode("utf-8"),
+            request=Request("GET", "http://test"),
+        )
         mock_post.return_value = mock_dag_runs_response
         expected_message = "Retrieved job status list from airflow"
         response = client.get(
@@ -184,7 +188,7 @@ class TestJobs:
         mock_post.assert_called_once()
         assert mock_post.call_args_list[0][0][0] == "airflow_jobs_url/~/dagRuns/list"
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     async def test_get_job_status_list_validation_error(
         self, mock_post: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -208,7 +212,7 @@ class TestJobs:
         assert 3 == len(caplog.messages)
         mock_post.assert_not_called()
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     async def test_get_job_status_list_get_all_jobs(
         self,
         mock_post: MagicMock,
@@ -232,12 +236,14 @@ class TestJobs:
             Response
             """
             limit = int(kwargs["json"].get("page_limit"))
-            mock_dag_runs_response = Response()
-            mock_dag_runs_response.status_code = 200
-            mock_dag_runs_response._content = json.dumps({
-                "total_entries": 300,
-                "dag_runs": [get_dag_run_response for _ in range(limit)],
-            }).encode("utf-8")
+            mock_dag_runs_response = Response(
+                200,
+                content=json.dumps({
+                    "total_entries": 300,
+                    "dag_runs": [get_dag_run_response for _ in range(limit)],
+                }).encode("utf-8"),
+                request=Request("GET", "http://test"),
+            )
             return mock_dag_runs_response
 
         mock_post.side_effect = mock_airflow_dags
@@ -251,7 +257,7 @@ class TestJobs:
         assert response_content["data"]["total_entries"] == 300
         assert len(response_content["data"]["job_status_list"]) == 500
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     async def test_get_job_status_list_error(
         self, mock_post: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -264,7 +270,7 @@ class TestJobs:
         mock_post.assert_called_once()
         assert mock_post.call_args_list[0][0][0] == "airflow_jobs_url/~/dagRuns/list"
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_get_tasks_list_query_params(
         self,
         mock_get: MagicMock,
@@ -273,10 +279,10 @@ class TestJobs:
         caplog: pytest.LogCaptureFixture,
     ) -> None:
         """Tests get_tasks_list gets tasks from airflow using query_params."""
-        mock_task_instances_response = Response()
-        mock_task_instances_response.status_code = 200
-        mock_task_instances_response._content = json.dumps(list_task_instances_response).encode(
-            "utf-8"
+        mock_task_instances_response = Response(
+            200,
+            content=json.dumps(list_task_instances_response).encode("utf-8"),
+            request=Request("GET", "http://test"),
         )
         mock_get.return_value = mock_task_instances_response
         expected_message = "Retrieved job tasks list from airflow"
@@ -507,7 +513,7 @@ class TestJobs:
             },
         }
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_get_tasks_list_validation_error(
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -523,7 +529,7 @@ class TestJobs:
         assert response_content["message"] == "Error validating request parameters"
         mock_get.assert_not_called()
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_get_tasks_list_error(
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -540,14 +546,14 @@ class TestJobs:
         assert response.json() == INTERNAL_ERROR_CONTENT
         assert "mock error" in caplog.text
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_get_task_logs_query_params(
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
         """Tests get_task_logs gets logs from airflow using query_params."""
-        mock_logs_response = Response()
-        mock_logs_response.status_code = 200
-        mock_logs_response._content = b"mock logs"
+        mock_logs_response = Response(
+            200, content=b"mock logs", request=Request("GET", "http://test")
+        )
         mock_get.return_value = mock_logs_response
         expected_message = "Retrieved task logs from airflow"
         expected_default_params = {
@@ -581,7 +587,7 @@ class TestJobs:
             },
         }
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_get_task_logs_validation_error(
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -599,7 +605,7 @@ class TestJobs:
         assert 1 == len(caplog.messages)
         mock_get.assert_not_called()
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_get_task_logs_error(
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -635,7 +641,9 @@ class TestJobs:
             status_code=200,
         )
 
-        assert expected_streaming_response.headers.items() == list(response.headers.items())
+        # CORS adds a Vary header to every response
+        for key, value in expected_streaming_response.headers.items():
+            assert value == response.headers[key]
         assert 200 == response.status_code
 
     @patch("aind_data_transfer_service_server.routes.jobs.JobUploadTemplate")
@@ -807,7 +815,7 @@ class TestJobs:
         assert response.status_code == 406
         assert 1 == len(caplog.messages)
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     @patch("aind_data_transfer_service_server.routes.jobs.get_airflow_jobs")
     @patch("aind_data_transfer_service_server.routes.jobs.get_project_names")
     @patch("aind_data_transfer_service_server.routes.jobs.get_job_types")
@@ -833,7 +841,7 @@ class TestJobs:
         mock_get_airflow_jobs.assert_called_once()
         assert 1 == mock_get_project_names.call_count
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     @patch("aind_data_transfer_service_server.routes.jobs.get_airflow_jobs")
     @patch("aind_data_transfer_service_server.routes.jobs.get_project_names")
     @patch("aind_data_transfer_service_server.routes.jobs.get_job_types")
@@ -851,9 +859,11 @@ class TestJobs:
         mock_get_project_names.return_value = ["Ephys Platform"]
         mock_get_job_types.return_value = ["ecephys"]
         mock_get_airflow_jobs.return_value = (0, list())
-        mock_response = Response()
-        mock_response.status_code = 200
-        mock_response._content = json.dumps({"message": "sent"}).encode("utf-8")
+        mock_response = Response(
+            200,
+            content=json.dumps({"message": "sent"}).encode("utf-8"),
+            request=Request("GET", "http://test"),
+        )
         mock_post.return_value = mock_response
         job_request_v2 = SubmitJobRequestV2(
             upload_jobs=[example_configs_v2], user_email="abc@example.com"
@@ -867,7 +877,7 @@ class TestJobs:
         assert 1 == mock_get_project_names.call_count
         assert 5 == len(caplog.messages)
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     @patch("aind_data_transfer_service_server.routes.jobs.get_airflow_jobs")
     @patch("aind_data_transfer_service_server.routes.jobs.get_project_names")
     @patch("aind_data_transfer_service_server.routes.jobs.get_job_types")
@@ -885,9 +895,11 @@ class TestJobs:
         mock_get_project_names.return_value = ["Ephys Platform"]
         mock_get_job_types.return_value = ["ecephys"]
         mock_get_airflow_jobs.return_value = (0, list())
-        mock_response = Response()
-        mock_response.status_code = 500
-        mock_response._content = json.dumps({"message": "sent"}).encode("utf-8")
+        mock_response = Response(
+            500,
+            content=json.dumps({"message": "sent"}).encode("utf-8"),
+            request=Request("GET", "http://test"),
+        )
         mock_post.return_value = mock_response
         job_request_v2 = SubmitJobRequestV2(
             upload_jobs=[example_configs_v2],
@@ -901,7 +913,7 @@ class TestJobs:
         assert 1 == mock_get_project_names.call_count
         assert 6 == len(caplog.messages)
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     @patch("aind_data_transfer_service_server.routes.jobs.get_airflow_jobs")
     @patch("aind_data_transfer_service_server.routes.jobs.get_project_names")
     @patch("aind_data_transfer_service_server.routes.jobs.get_job_types")
@@ -957,7 +969,7 @@ class TestJobs:
         mock_get_airflow_jobs.assert_called_once()
         assert 1 == mock_get_project_names.call_count
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     @patch("aind_data_transfer_service_server.routes.jobs.get_airflow_jobs")
     @patch("aind_data_transfer_service_server.routes.jobs.get_project_names")
     @patch("aind_data_transfer_service_server.routes.jobs.get_job_types")
@@ -976,9 +988,11 @@ class TestJobs:
         mock_get_job_types.return_value = ["ecephys"]
         mock_get_airflow_jobs.return_value = (0, list())
 
-        mock_response = Response()
-        mock_response.status_code = 200
-        mock_response._content = json.dumps({"message": "sent"}).encode("utf-8")
+        mock_response = Response(
+            200,
+            content=json.dumps({"message": "sent"}).encode("utf-8"),
+            request=Request("GET", "http://test"),
+        )
         mock_post.return_value = mock_response
 
         job_request_v2 = SubmitJobRequestV2(
@@ -1059,7 +1073,7 @@ class TestJobs:
         mock_get_job_types.assert_called_once_with("v2")
         assert 1 == mock_get_project_names.call_count
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     @patch("aind_data_transfer_service_server.routes.jobs.get_project_names")
     @patch("aind_data_transfer_service_server.routes.jobs.get_job_types")
     async def test_validate_json_v2_invalid_current(
@@ -1084,9 +1098,11 @@ class TestJobs:
             "dag_runs": [{**get_dag_run_response, "conf": current_job}],
             "total_entries": 1,
         }
-        mock_dag_runs_response = Response()
-        mock_dag_runs_response.status_code = 200
-        mock_dag_runs_response._content = json.dumps(airflow_response).encode("utf-8")
+        mock_dag_runs_response = Response(
+            200,
+            content=json.dumps(airflow_response).encode("utf-8"),
+            request=Request("GET", "http://test"),
+        )
         mock_post.return_value = mock_dag_runs_response
         # now submit same job again
         resp = client.post("/api/v2/validate_json", json=job_request)
@@ -1129,8 +1145,8 @@ class TestJobs:
         mock_get_job_types.assert_called_once_with("v2")
         assert 1 == mock_get_project_names.call_count
 
-    @patch("httpx.AsyncClient.patch")
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.patch")
+    @patch("httpx2.AsyncClient.post")
     async def test_cancel_jobs_200(
         self,
         mock_post: MagicMock,
@@ -1139,11 +1155,9 @@ class TestJobs:
         caplog: pytest.LogCaptureFixture,
     ) -> None:
         """Tests cancel_job success."""
-        mock_patch_response = Response()
-        mock_patch_response.status_code = 200
+        mock_patch_response = Response(200, request=Request("GET", "http://test"))
         mock_patch.return_value = mock_patch_response
-        mock_post_response = Response()
-        mock_post_response.status_code = 200
+        mock_post_response = Response(200, request=Request("GET", "http://test"))
         mock_post.return_value = mock_post_response
         request_json = {
             "s3_prefix": "abc_123",
@@ -1171,8 +1185,8 @@ class TestJobs:
             },
         )
 
-    @patch("httpx.AsyncClient.patch")
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.patch")
+    @patch("httpx2.AsyncClient.post")
     async def test_cancel_jobs_500(
         self,
         mock_post: MagicMock,
@@ -1181,11 +1195,9 @@ class TestJobs:
         caplog: pytest.LogCaptureFixture,
     ) -> None:
         """Tests cancel_job error."""
-        mock_patch_response = Response()
-        mock_patch_response.status_code = 200
+        mock_patch_response = Response(200, request=Request("GET", "http://test"))
         mock_patch.return_value = mock_patch_response
-        mock_post_response = Response()
-        mock_post_response.status_code = 500
+        mock_post_response = Response(500, request=Request("GET", "http://test"))
         mock_post.return_value = mock_post_response
         request_json = {
             "s3_prefix": "abc_123",
@@ -1215,4 +1227,4 @@ class TestJobs:
             },
         )
         # Expect at least error log for the failure
-        assert "500 Server Error" in caplog.text
+        assert "500 Internal Server Error" in caplog.text

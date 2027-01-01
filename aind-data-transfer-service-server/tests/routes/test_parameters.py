@@ -144,12 +144,12 @@ class TestParameters:
     ) -> None:
         """Tests put_parameter sets values in aws param store."""
         mock_user = {"name": "test_user", "email": "test_email"}
-        mock_param_name = "/param_prefix/ecephys/tasks/task1"
+        mock_param_name = "/param_prefix/v2/ecephys/tasks/task1"
         mock_param_value = {"foo": "bar"}
         mock_session.get.return_value = mock_user
         mock_ssm_client.return_value.put_parameter.return_value = put_parameter_response
         response = client.put(
-            "/api/v1/parameters/job_types/ecephys/tasks/task1",
+            "/api/v2/parameters/job_types/ecephys/tasks/task1",
             json=mock_param_value,
         )
         mock_session.get.assert_called_with("user")
@@ -237,6 +237,7 @@ class TestParameters:
         """Tests put_parameter is not allowed for invalid param components."""
         mock_session.get.return_value = {"name": "test", "email": "test"}
         request_urls = [
+            "/api/v1/parameters/job_types/ecephys/tasks/task1",
             "/api/v3/parameters/job_types/ecephys/tasks/task1",
             "/api/v2/parameters/job_types/new job/tasks/task1",
             "/api/v2/parameters/job_types/new_job/tasks/new task",

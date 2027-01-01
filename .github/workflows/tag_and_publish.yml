@@ -44,7 +44,7 @@ jobs:
     - name: Install uv
       uses: astral-sh/setup-uv@v7
       with:
-        python-version: "3.10"
+        python-version: "3.13"
     - name: Update version in pyproject.toml, uv.lock, and CITATION.cff
       working-directory: aind-data-transfer-service-server
       env:
