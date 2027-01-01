@@ -11,6 +11,7 @@ from fastapi_cache.decorator import cache
 
 from aind_data_transfer_service_server.models.internal import (
     JobParamInfo,
+    StepPresetInfo,
 )
 from aind_data_transfer_service_server.settings import settings
 
@@ -50,12 +51,32 @@ async def get_step_presets(version: str) -> Dict[str, List[str]]:
     Dict[str, List[str]]
       Step names mapped to their preset names.
     """
-    return await asyncio.to_thread(_list_step_presets, version)
+    step_presets: Dict[str, List[str]] = dict()
+    for info in await asyncio.to_thread(get_step_preset_infos, version):
+        step_presets.setdefault(info.step, []).append(info.preset)
+    return step_presets
 
 
-def _list_step_presets(version: str) -> Dict[str, List[str]]:
+def get_step_preset_parameter_name(version: str, step: str, preset: str) -> str:
     """
-    List step presets, stored as {step_preset_prefix}/{version}/{step}/{name}.
+    Create the parameter name of a step preset.
+
+    Parameters
+    ----------
+    version : str
+    step : str
+    preset : str
+
+    Returns
+    -------
+    str
+    """
+    return f"{settings.aind_airflow_step_preset_prefix}/{version}/{step}/{preset}"
+
+
+def get_step_preset_infos(version: str) -> List[StepPresetInfo]:
+    """
+    List step presets, stored as {step_preset_prefix}/{version}/{step}/{preset}.
 
     Parameters
     ----------
@@ -63,7 +84,7 @@ def _list_step_presets(version: str) -> Dict[str, List[str]]:
 
     Returns
     -------
-    Dict[str, List[str]]
+    List[StepPresetInfo]
     """
     prefix = f"{settings.aind_airflow_step_preset_prefix}/{version}"
     ssm_client = boto3.client("ssm")
@@ -71,15 +92,22 @@ def _list_step_presets(version: str) -> Dict[str, List[str]]:
     params_iterator = paginator.paginate(
         ParameterFilters=[{"Key": "Path", "Option": "Recursive", "Values": [prefix]}]
     )
-    step_presets: Dict[str, List[str]] = dict()
-    param_regex = f"{re.escape(prefix)}/(?P<step>[^/]+)/(?P<name>[^/]+)$"
+    infos = []
+    param_regex = f"{re.escape(prefix)}/(?P<step>[^/]+)/(?P<preset>[^/]+)$"
     for page in params_iterator:
         for param in page["Parameters"]:
             if match := re.match(param_regex, param.get("Name")):
-                step_presets.setdefault(match.group("step"), []).append(match.group("name"))
+                infos.append(
+                    StepPresetInfo.from_aws_describe_parameter(
+                        parameter=param,
+                        step=match.group("step"),
+                        preset=match.group("preset"),
+                        version=version,
+                    )
+                )
             else:
                 logging.info(f"Ignoring {param.get('Name')}")
-    return step_presets
+    return infos
 
 
 def get_parameter_infos(version: str) -> List[JobParamInfo]:

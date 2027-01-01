@@ -11,6 +11,7 @@ from openpyxl.utils import range_boundaries
 
 from aind_data_transfer_service_server.configs.job_upload_template import (
     JobUploadTemplate,
+    JobUploadTemplateV3,
 )
 
 TEST_DIRECTORY = Path(os.path.dirname(os.path.realpath(__file__)))
@@ -82,6 +83,29 @@ class TestJobUploadTemplate(unittest.TestCase):
                 validator["column_indexes"].append(col - 1)
             del validator["ranges"]
         self.assertCountEqual(JobUploadTemplate._get_validators(), self.template_validators)
+
+    def test_create_job_template_v3(self) -> None:
+        """Tests that the v3 xlsx job template has the v3 columns and validators."""
+        lines, validators = self._read_xl_helper(
+            JobUploadTemplateV3.create_excel_sheet_filestream(), True
+        )
+        self.assertEqual(tuple(JobUploadTemplateV3._HEADERS), lines[0])
+        self.assertEqual(
+            ("default", "/allen/aind/stage/fake/ecephys_dir", "default", "ecephys", None),
+            lines[2],
+        )
+        self.assertEqual(3, len(lines))
+        self.assertEqual(
+            [
+                {
+                    "name": "s3_bucket",
+                    "type": "list",
+                    "ranges": ["C2:C20"],
+                    "options": ["default", "private", "open"],
+                }
+            ],
+            validators,
+        )
 
 
 if __name__ == "__main__":

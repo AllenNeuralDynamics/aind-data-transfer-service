@@ -49,6 +49,27 @@ from aind_data_transfer_service_server.parameter_store import get_job_types
 from aind_data_transfer_service_server.settings import settings
 
 _XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+CSV_FILE_BODY = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "multipart/form-data": {
+                "schema": {
+                    "type": "object",
+                    "properties": {"file": {"type": "string", "format": "binary"}},
+                    "required": ["file"],
+                }
+            }
+        },
+    }
+}
+TEMPLATE_RESPONSES = {
+    200: {
+        "description": "The job template as an xlsx file",
+        "content": {_XLSX_MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}},
+    },
+    500: _ERRORS[500],
+}
 # DAGs whose running jobs are checked for duplicates
 _CURRENT_JOB_DAG_IDS = ["transform_and_upload_v2", "transform_and_upload_v3", "run_list_of_jobs"]
 
@@ -85,6 +106,36 @@ async def _get_validation_context(request: Request) -> dict:
     }
 
 
+def read_csv_file(filename: str, content: bytes) -> csv.DictReader:
+    """
+    Read the rows of a csv or xlsx file.
+
+    Parameters
+    ----------
+    filename : str
+    content : bytes
+
+    Returns
+    -------
+    csv.DictReader
+    """
+    if filename.endswith(".csv"):
+        # A few csv files created from excel have extra unicode
+        # byte chars. Adding "utf-8-sig" should remove them.
+        data = content.decode("utf-8-sig")
+    else:
+        xlsx_book = load_workbook(io.BytesIO(content), read_only=True)
+        xlsx_sheet = xlsx_book.active
+        csv_io = io.StringIO()
+        csv_writer = csv.writer(csv_io)
+        for r in xlsx_sheet.iter_rows(values_only=True):
+            if any(r):
+                csv_writer.writerow(r)
+        xlsx_book.close()
+        data = csv_io.getvalue()
+    return csv.DictReader(io.StringIO(data))
+
+
 async def validate_csv(request: Request) -> JSONResponse:
     """
     Validate a csv or xlsx file. Return parsed contents as json.
@@ -100,22 +151,7 @@ async def validate_csv(request: Request) -> JSONResponse:
         if not form["file"].filename.endswith((".csv", ".xlsx")):
             errors.append("Invalid input file type")
         else:
-            content = await form["file"].read()
-            if form["file"].filename.endswith(".csv"):
-                # A few csv files created from excel have extra unicode
-                # byte chars. Adding "utf-8-sig" should remove them.
-                data = content.decode("utf-8-sig")
-            else:
-                xlsx_book = load_workbook(io.BytesIO(content), read_only=True)
-                xlsx_sheet = xlsx_book.active
-                csv_io = io.StringIO()
-                csv_writer = csv.writer(csv_io)
-                for r in xlsx_sheet.iter_rows(values_only=True):
-                    if any(r):
-                        csv_writer.writerow(r)
-                xlsx_book.close()
-                data = csv_io.getvalue()
-            csv_reader = csv.DictReader(io.StringIO(data))
+            csv_reader = read_csv_file(form["file"].filename, await form["file"].read())
             context = await _get_validation_context(request)
             for row in csv_reader:
                 if not any(row.values()):
@@ -384,6 +420,27 @@ async def get_task_logs(request: Request) -> JSONResponse:
     )
 
 
+def template_response(template: type[JobUploadTemplate]) -> StreamingResponse:
+    """
+    Create a download response for a job upload template.
+
+    Parameters
+    ----------
+    template : type[JobUploadTemplate]
+
+    Returns
+    -------
+    StreamingResponse
+    """
+    xl_io = template.create_excel_sheet_filestream()
+    return StreamingResponse(
+        io.BytesIO(xl_io.getvalue()),
+        media_type=_XLSX_MEDIA_TYPE,
+        headers={"Content-Disposition": (f"attachment; filename={template.FILE_NAME}")},
+        status_code=200,
+    )
+
+
 async def download_job_template(_: Request) -> Response:
     """
     Get job template as xlsx filestream for download.
@@ -392,13 +449,7 @@ async def download_job_template(_: Request) -> Response:
     -------
     Response
     """
-    xl_io = JobUploadTemplate.create_excel_sheet_filestream()
-    return StreamingResponse(
-        io.BytesIO(xl_io.getvalue()),
-        media_type=_XLSX_MEDIA_TYPE,
-        headers={"Content-Disposition": (f"attachment; filename={JobUploadTemplate.FILE_NAME}")},
-        status_code=200,
-    )
+    return template_response(JobUploadTemplate)
 
 
 async def cancel_job(request: Request) -> JSONResponse:
@@ -497,20 +548,7 @@ router.add_api_route(
         200: {"model": ValidateCsvResponse},
         406: {"model": ValidateCsvResponse, "description": "Invalid file"},
     },
-    openapi_extra={
-        "requestBody": {
-            "required": True,
-            "content": {
-                "multipart/form-data": {
-                    "schema": {
-                        "type": "object",
-                        "properties": {"file": {"type": "string", "format": "binary"}},
-                        "required": ["file"],
-                    }
-                }
-            },
-        }
-    },
+    openapi_extra=CSV_FILE_BODY,
 )
 router.add_api_route(
     "/api/v2/validate_json",
@@ -544,11 +582,5 @@ router.add_api_route(
     methods=["GET"],
     operation_id="get_job_upload_template",
     response_class=StreamingResponse,
-    responses={
-        200: {
-            "description": "The job template as an xlsx file",
-            "content": {_XLSX_MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}},
-        },
-        500: _ERRORS[500],
-    },
+    responses=TEMPLATE_RESPONSES,
 )

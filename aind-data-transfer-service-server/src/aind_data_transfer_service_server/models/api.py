@@ -1,10 +1,15 @@
 """Request and response models that describe the API in the OpenAPI schema."""
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from aind_data_transfer_service_server.models.internal import JobParamInfo, JobStatus, JobTasks
+from aind_data_transfer_service_server.models.internal import (
+    JobParamInfo,
+    JobStatus,
+    JobTasks,
+    StepPresetInfo,
+)
 
 
 class ErrorResponse(BaseModel):
@@ -42,6 +47,24 @@ class ValidateCsvResponse(BaseModel):
 
     message: str
     data: ValidateCsvData
+
+
+class ValidateCsvV3Data(BaseModel):
+    """v2 or v3 jobs parsed from a csv or xlsx file, and any errors."""
+
+    transfer_version: Optional[Literal["v2", "v3"]] = Field(
+        ...,
+        description="Version of the jobs. Null if the file type or transfer_version is invalid.",
+    )
+    jobs: List[Dict[str, Any]]
+    errors: List[str]
+
+
+class ValidateCsvV3Response(BaseModel):
+    """Response from validating a csv or xlsx file of v2 or v3 jobs."""
+
+    message: str
+    data: ValidateCsvV3Data
 
 
 class ValidateJsonData(BaseModel):
@@ -122,6 +145,13 @@ class ParameterListResponse(BaseModel):
 
     message: str
     data: List[JobParamInfo]
+
+
+class StepPresetListResponse(BaseModel):
+    """Response from listing step presets."""
+
+    message: str
+    data: List[StepPresetInfo]
 
 
 class ParameterResponse(BaseModel):

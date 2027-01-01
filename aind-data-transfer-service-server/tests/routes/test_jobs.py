@@ -68,7 +68,7 @@ class TestJobs:
         mock_post.return_value = mock_dag_runs_response
         expected_message = "Retrieved job status list from airflow"
         expected_default_params = {
-            "dag_ids": ["transform_and_upload_v2"],
+            "dag_ids": ["transform_and_upload_v2", "transform_and_upload_v3"],
             "page_limit": 250,
             "page_offset": 0,
             "states": [],

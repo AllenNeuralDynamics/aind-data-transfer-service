@@ -37,6 +37,16 @@ class TestJobStatus(unittest.TestCase):
         job_status_0 = JobStatus.from_airflow_dag_run(dag_response.dag_runs[0])
         self.assertEqual("manual__2024-05-18T22:08:52.286765+00:00", job_status_0.job_id)
 
+    def test_from_airflow_dag_run_v3(self) -> None:
+        """Tests from_airflow_dag_run uses the data_root folder name for v3 jobs."""
+        dag_response = AirflowDagRunsResponse.model_validate_json(json.dumps(self.dag_run_response))
+        dag_run = dag_response.dag_runs[0].model_copy(
+            update={"conf": {"job_type": "custom", "data_root": "/allen/aind/ecephys_1/"}}
+        )
+        job_status = JobStatus.from_airflow_dag_run(dag_run)
+        self.assertEqual("ecephys_1", job_status.name)
+        self.assertEqual("custom", job_status.job_type)
+
     def test_jinja_dict(self) -> None:
         """Tests jinja_dict property."""
         dag_response = AirflowDagRunsResponse.model_validate_json(json.dumps(self.dag_run_response))

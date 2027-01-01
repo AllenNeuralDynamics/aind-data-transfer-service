@@ -4,12 +4,13 @@ import re
 from collections.abc import Mapping
 from copy import deepcopy
 from datetime import datetime
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 
 from aind_data_schema_models.modalities import Modality
 
 from aind_data_transfer_service_server.configs.platforms_v1 import Platform
 from aind_data_transfer_service_server.models.core import Task, UploadJobConfigsV2
+from aind_data_transfer_service_server.models.v3 import UploadJobConfigsV3
 
 DATETIME_PATTERN2 = re.compile(r"^\d{1,2}/\d{1,2}/\d{4} \d{1,2}:\d{2}:\d{2} [APap][Mm]$")
 
@@ -168,3 +169,72 @@ def map_csv_row_to_job(row: dict) -> UploadJobConfigsV2:
         job_configs["acq_datetime"] = datetime.strptime(acq_dt, "%m/%d/%Y %I:%M:%S %p")
 
     return UploadJobConfigsV2(**job_configs)
+
+
+def _split_list(value: str) -> List[str]:
+    """
+    Split a semicolon-separated csv cell into a list.
+
+    Parameters
+    ----------
+    value : str
+
+    Returns
+    -------
+    List[str]
+    """
+    return [v.strip() for v in value.split(";") if v.strip()]
+
+
+def map_csv_row_to_job_v3(row: dict, context: Optional[dict] = None) -> UploadJobConfigsV3:
+    """
+    Map a csv row into an UploadJobConfigsV3 model.
+
+    Columns without a period are job fields. Other columns are step settings,
+    like upload.skip_task or processing.ecephys.step_preset. The modalities
+    column is a semicolon-separated list used for processing,
+    trigger_pipelines, and the gather_metadata data description.
+
+    Parameters
+    ----------
+    row : dict
+    context : Optional[dict]
+      Validation context with job_types and step_presets.
+
+    Returns
+    -------
+    UploadJobConfigsV3
+
+    """
+    job: Dict[str, Any] = dict()
+    tasks: Dict[str, Any] = dict()
+    modalities = None
+    for key, value in row.items():
+        clean_key = str(key).strip()
+        clean_val = "" if value is None else str(value).strip()
+        if clean_val == "":
+            continue
+        if clean_key == "modalities":
+            modalities = _split_list(clean_val)
+        elif "." not in clean_key:
+            job[clean_key] = clean_val
+        else:
+            step, sub_key = clean_key.split(".", 1)
+            cell = _split_list(clean_val) if sub_key == "modalities" else clean_val
+            create_nested_dict(tasks.setdefault(step, dict()), sub_key, cell)
+    if modalities is not None:
+        for step in ["processing", "trigger_pipelines"]:
+            tasks.setdefault(step, dict()).setdefault("modalities", modalities)
+        job_settings = tasks.setdefault("gather_metadata", dict()).setdefault(
+            "job_settings", dict()
+        )
+        job_settings.setdefault("data_description_settings", dict()).setdefault(
+            "modalities",
+            [
+                Modality.from_abbreviation(m).model_dump(mode="json")
+                for m in modalities
+                if m in Modality.abbreviation_map
+            ],
+        )
+    job["tasks"] = tasks
+    return UploadJobConfigsV3.model_validate(job, context=context)

@@ -7,7 +7,11 @@ import pytest
 from aind_data_transfer_service_server.models.internal import (
     JobParamInfo,
 )
-from aind_data_transfer_service_server.parameter_store import get_job_types, get_step_presets
+from aind_data_transfer_service_server.parameter_store import (
+    get_job_types,
+    get_step_preset_parameter_name,
+    get_step_presets,
+)
 
 
 @pytest.mark.asyncio
@@ -56,4 +60,10 @@ class TestParameterStore:
             ParameterFilters=[
                 {"Key": "Path", "Option": "Recursive", "Values": ["/step_presets/v3"]}
             ]
+        )
+
+    async def test_get_step_preset_parameter_name(self) -> None:
+        """Tests the step preset parameter name uses the step preset prefix."""
+        assert "/step_presets/v3/processing/video" == get_step_preset_parameter_name(
+            "v3", "processing", "video"
         )
