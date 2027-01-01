@@ -11,6 +11,7 @@ from aind_data_transfer_service_server.errors import INTERNAL_ERROR_CONTENT
 from aind_data_transfer_service_server.models.api import (
     ErrorResponse,
     SubmitJobsResponse,
+    ValidateCsvV3Response,
     ValidateJsonResponse,
 )
 
@@ -30,6 +31,12 @@ REQUEST = {
         }
     ],
 }
+
+V2_CSV = (
+    "project_name,modality0,modality0.input_source,platform,subject_id,acq_datetime,job_type\n"
+    "Ephys Platform,ecephys,dir/data_set_1,ecephys,123454,2020-10-10 14:10:10,default\n"
+    "Ephys Platform,ecephys,dir/data_set_2,ecephys,123455,2020-10-10 14:10:10,default"
+)
 
 
 @pytest.fixture()
@@ -163,3 +170,106 @@ class TestJobsV3:
         assert INTERNAL_ERROR_CONTENT == response.json()
         events = [r.event_type for r in caplog.records if hasattr(r, "event_type")]
         assert ["stage_start", "stage_failure"] == events
+
+    async def test_validate_csv_v3(self, mock_context: dict, client: TestClient) -> None:
+        """Tests rows are validated as v3 jobs when transfer_version is v3."""
+        mock_context["step_presets"].return_value = {"processing": ["ephys"]}
+        csv_text = "\n".join([
+            "job_type,data_root,modalities,processing.ecephys.step_preset",
+            "vr_foraging,/allen/aind/scratch/ecephys_1,ecephys;behavior,ephys",
+            ",,,",
+            "custom,/allen/aind/scratch/behavior_1,behavior,",
+        ])
+        response = client.post(
+            "/api/v3/validate_csv",
+            files={"file": ("jobs.csv", csv_text.encode())},
+            data={"transfer_version": " v3 "},
+        )
+        assert 200 == response.status_code
+        ValidateCsvV3Response.model_validate(response.json())
+        data = response.json()["data"]
+        assert ("v3", []) == (data["transfer_version"], data["errors"])
+        assert ["/allen/aind/scratch/ecephys_1", "/allen/aind/scratch/behavior_1"] == [
+            j["data_root"] for j in data["jobs"]
+        ]
+        assert {"step_preset": "ephys"} == data["jobs"][0]["tasks"]["processing"]["ecephys"]
+        mock_context["job_types"].assert_awaited_once_with("v3")
+        mock_context["current_jobs"].assert_not_awaited()
+
+    @pytest.mark.parametrize("form", [{}, {"transfer_version": "v2"}])
+    @patch(
+        f"{JOBS_V3}._get_validation_context",
+        new_callable=AsyncMock,
+        return_value={"job_types": ["default"], "project_names": ["Ephys Platform"]},
+    )
+    async def test_validate_csv_v3_v2_rows(
+        self, mock_v2_context: AsyncMock, form: dict, mock_context: dict, client: TestClient
+    ) -> None:
+        """Tests rows are validated as v2 jobs when transfer_version is v2 or not set."""
+        response = client.post(
+            "/api/v3/validate_csv", files={"file": ("jobs.csv", V2_CSV.encode())}, data=form
+        )
+        assert 200 == response.status_code
+        data = response.json()["data"]
+        assert ("v2", []) == (data["transfer_version"], data["errors"])
+        assert 2 == len(data["jobs"])
+        assert ["ecephys"] == [m["abbreviation"] for m in data["jobs"][0]["modalities"]]
+        mock_v2_context.assert_awaited_once()
+        mock_context["job_types"].assert_not_awaited()
+
+    async def test_validate_csv_v3_bad_version(
+        self, mock_context: dict, client: TestClient
+    ) -> None:
+        """Tests an invalid transfer_version returns an error and no jobs."""
+        response = client.post(
+            "/api/v3/validate_csv",
+            files={"file": ("jobs.csv", V2_CSV.encode())},
+            data={"transfer_version": "v4"},
+        )
+        assert 406 == response.status_code
+        ValidateCsvV3Response.model_validate(response.json())
+        assert {
+            "transfer_version": None,
+            "jobs": [],
+            "errors": ["transfer_version must be v2 or v3, not v4"],
+        } == response.json()["data"]
+        mock_context["job_types"].assert_not_awaited()
+
+    async def test_validate_csv_v3_errors(self, mock_context: dict, client: TestClient) -> None:
+        """Tests errors are returned for invalid v3 rows."""
+        csv_text = "\n".join([
+            "job_type,data_root,modalities,processing.ecephys,processing.ecephys.step_preset",
+            "vr_foraging,/allen/aind/scratch/ecephys_1,ecephys,,",
+            "nope,/allen/aind/scratch/ecephys_2,ecephys,,",
+            "vr_foraging,/allen/aind/scratch/ecephys_3,ecephys,x,y",
+        ])
+        response = client.post(
+            "/api/v3/validate_csv",
+            files={"file": ("jobs.csv", csv_text.encode())},
+            data={"transfer_version": "v3"},
+        )
+        assert 406 == response.status_code
+        data = response.json()["data"]
+        assert ("v3", 1) == (data["transfer_version"], len(data["jobs"]))
+        assert 2 == len(data["errors"])
+        assert "must be custom or one of" in data["errors"][0]
+        assert "does not support item assignment" in data["errors"][1]
+
+    async def test_validate_csv_v3_invalid_file(self, client: TestClient) -> None:
+        """Tests an invalid file type returns 406."""
+        response = client.post("/api/v3/validate_csv", files={"file": ("jobs.txt", b"a,b")})
+        assert 406 == response.status_code
+        assert {
+            "transfer_version": None,
+            "jobs": [],
+            "errors": ["Invalid input file type"],
+        } == response.json()["data"]
+
+    async def test_download_job_template_v3(self, client: TestClient) -> None:
+        """Tests the v3 job template is downloaded as an xlsx file."""
+        response = client.get("/api/v3/job_upload_template")
+        assert 200 == response.status_code
+        assert (
+            "attachment; filename=job_upload_template_v3.xlsx"
+            == response.headers["content-disposition"]
+        )

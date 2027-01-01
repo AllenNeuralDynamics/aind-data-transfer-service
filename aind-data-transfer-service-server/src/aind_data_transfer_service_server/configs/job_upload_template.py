@@ -158,3 +158,50 @@ class JobUploadTemplate(BaseModel):
         workbook.save(xl_io)
         workbook.close()
         return xl_io
+
+
+class JobUploadTemplateV3(JobUploadTemplate):
+    """Class to configure and create the xlsx job upload template for v3 jobs."""
+
+    FILE_NAME: ClassVar[str] = "job_upload_template_v3.xlsx"
+    _HEADERS: ClassVar[List[str]] = [
+        "job_type",
+        "data_root",
+        "s3_bucket",
+        "modalities",
+        "processing.behavior-videos.step_preset",
+    ]
+    _SAMPLE_JOBS: ClassVar[List[List[Any]]] = [
+        [
+            "default",
+            "/allen/aind/stage/fake/behavior_dir",
+            "default",
+            f"{Modality.BEHAVIOR.abbreviation};{Modality.BEHAVIOR_VIDEOS.abbreviation}",
+        ],
+        [
+            "default",
+            "/allen/aind/stage/fake/ecephys_dir",
+            "default",
+            Modality.ECEPHYS.abbreviation,
+        ],
+    ]
+
+    @classmethod
+    def _get_validators(cls) -> List[Dict[str, Any]]:
+        """
+        Get the validators for fields that require validation.
+
+        Returns
+        -------
+        List[Dict[str, Any]]
+          A list of validators for fields that require validation.
+
+        """
+        return [
+            {
+                "name": "s3_bucket",
+                "type": "list",
+                "options": ["default", "private", "open"],
+                "column_indexes": [cls._HEADERS.index("s3_bucket")],
+            },
+        ]

@@ -11,10 +11,12 @@ from aind_data_schema_models.modalities import Modality
 from aind_data_transfer_service_server.configs.csv_handler import (
     create_nested_dict,
     map_csv_row_to_job,
+    map_csv_row_to_job_v3,
     nested_update,
 )
 from aind_data_transfer_service_server.configs.platforms_v1 import Platform
 from aind_data_transfer_service_server.models.core import Task, UploadJobConfigsV2
+from aind_data_transfer_service_server.models.v3 import UploadJobConfigsV3
 
 RESOURCES_DIR = Path(os.path.dirname(os.path.realpath(__file__))) / "resources"
 SAMPLE_FILE = RESOURCES_DIR / "new_sample.csv"
@@ -284,6 +286,63 @@ class TestCsvHandler(unittest.TestCase):
         ]
 
         self.assertEqual(expected_jobs, jobs)
+
+    def test_map_csv_row_to_job_v3(self) -> None:
+        """Tests modalities fill the fan-out steps and gather_metadata."""
+        row = {
+            " job_type ": " custom ",
+            "data_root": "/allen/aind/scratch/ecephys_1",
+            "s3_bucket": "",
+            "user_email": None,
+            "modalities": "ecephys; behavior-videos;",
+            "processing.ecephys.step_preset": "ephys",
+            "upload.skip_task": "TRUE",
+        }
+        job = map_csv_row_to_job_v3(row)
+        self.assertIsInstance(job, UploadJobConfigsV3)
+        self.assertEqual(
+            {
+                "job_type": "custom",
+                "data_root": "/allen/aind/scratch/ecephys_1",
+                "s3_bucket": "default",
+                "tasks": {
+                    "gather_metadata": {
+                        "job_settings": {
+                            "data_description_settings": {
+                                "modalities": [
+                                    Modality.ECEPHYS.model_dump(mode="json"),
+                                    Modality.BEHAVIOR_VIDEOS.model_dump(mode="json"),
+                                ]
+                            }
+                        }
+                    },
+                    "processing": {
+                        "modalities": ["ecephys", "behavior-videos"],
+                        "ecephys": {"step_preset": "ephys"},
+                    },
+                    "upload": {"skip_task": True},
+                    "trigger_pipelines": {"modalities": ["ecephys", "behavior-videos"]},
+                },
+            },
+            job.model_dump(mode="json", exclude_none=True),
+        )
+
+    def test_map_csv_row_to_job_v3_overrides(self) -> None:
+        """Tests step columns take precedence over the modalities column."""
+        row = {
+            "job_type": "custom",
+            "data_root": "/allen/aind/scratch/behavior_1",
+            "modalities": "behavior;behavior-videos",
+            "trigger_pipelines.modalities": "behavior",
+            "gather_metadata.job_settings.data_description_settings.modalities": "preset",
+        }
+        tasks = map_csv_row_to_job_v3(row).tasks
+        self.assertEqual(["behavior", "behavior-videos"], tasks.processing.modalities)
+        self.assertEqual(["behavior"], tasks.trigger_pipelines.modalities)
+        self.assertEqual(
+            {"data_description_settings": {"modalities": "preset"}},
+            tasks.gather_metadata.job_settings,
+        )
 
 
 if __name__ == "__main__":

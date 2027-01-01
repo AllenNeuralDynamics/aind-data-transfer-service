@@ -12,6 +12,7 @@ from aind_data_transfer_service_server.models.api import (
     ErrorResponse,
     ParameterListResponse,
     ParameterResponse,
+    StepPresetListResponse,
 )
 
 
@@ -89,6 +90,7 @@ class TestParameters:
         mock_ssm_client.return_value.get_parameter.return_value = get_parameter_response
         expected_params = {
             "v2": "/param_prefix/v2/ecephys/tasks/task1",
+            "v3": "/param_prefix/v3/ecephys/tasks/task1",
         }
 
         for version, param_name in expected_params.items():
@@ -105,6 +107,90 @@ class TestParameters:
                 "data": {"foo": "bar"},
             }
         assert 0 == len(caplog.messages)
+
+    @patch("boto3.client")
+    async def test_list_parameters_v3(self, mock_ssm_client: MagicMock, client: TestClient) -> None:
+        """Tests list_parameters_v3 lists v3 job type parameters."""
+        paginate = mock_ssm_client.return_value.get_paginator.return_value.paginate
+        paginate.return_value = [
+            {
+                "Parameters": [
+                    {"Name": "/param_prefix/v3/job1/tasks/processing/ecephys"},
+                    {"Name": "/param_prefix/v2/job1/tasks/task1"},
+                ]
+            }
+        ]
+        response = client.get("/api/v3/parameters")
+        assert 200 == response.status_code
+        ParameterListResponse.model_validate(response.json())
+        assert [
+            {
+                "name": "/param_prefix/v3/job1/tasks/processing/ecephys",
+                "last_modified": None,
+                "job_type": "job1",
+                "task_id": "processing",
+                "modality": "ecephys",
+                "version": "v3",
+            }
+        ] == response.json()["data"]
+
+    @patch("boto3.client")
+    async def test_get_modality_parameter_v3(
+        self, mock_ssm_client: MagicMock, client: TestClient, get_parameter_response: dict
+    ) -> None:
+        """Tests get_parameter_v3 reads a modality parameter."""
+        mock_ssm_client.return_value.get_parameter.return_value = get_parameter_response
+        response = client.get("/api/v3/parameters/job_types/job1/tasks/processing/ecephys")
+        assert 200 == response.status_code
+        mock_ssm_client.return_value.get_parameter.assert_called_with(
+            Name="/param_prefix/v3/job1/tasks/processing/ecephys", WithDecryption=True
+        )
+
+    @patch("boto3.client")
+    async def test_list_step_presets_v3(
+        self, mock_ssm_client: MagicMock, client: TestClient
+    ) -> None:
+        """Tests list_step_presets_v3 lists step presets."""
+        paginate = mock_ssm_client.return_value.get_paginator.return_value.paginate
+        paginate.return_value = [
+            {
+                "Parameters": [
+                    {
+                        "Name": "/step_presets/v3/processing/video",
+                        "LastModifiedDate": "2025-01-23 11:50:04.605000-08:00",
+                    }
+                ]
+            }
+        ]
+        response = client.get("/api/v3/step_presets")
+        assert 200 == response.status_code
+        StepPresetListResponse.model_validate(response.json())
+        assert [
+            {
+                "name": "/step_presets/v3/processing/video",
+                "last_modified": "2025-01-23T11:50:04.605000-08:00",
+                "step": "processing",
+                "preset": "video",
+                "version": "v3",
+            }
+        ] == response.json()["data"]
+
+    @patch("boto3.client")
+    async def test_get_step_preset_v3(
+        self, mock_ssm_client: MagicMock, client: TestClient, get_parameter_response: dict
+    ) -> None:
+        """Tests get_step_preset_v3 reads a step preset."""
+        mock_ssm_client.return_value.get_parameter.return_value = get_parameter_response
+        response = client.get("/api/v3/step_presets/processing/video")
+        assert 200 == response.status_code
+        ParameterResponse.model_validate(response.json())
+        assert {
+            "message": "Retrieved parameter for /step_presets/v3/processing/video",
+            "data": {"foo": "bar"},
+        } == response.json()
+        mock_ssm_client.return_value.get_parameter.assert_called_with(
+            Name="/step_presets/v3/processing/video", WithDecryption=True
+        )
 
     @patch("boto3.client")
     async def test_get_parameter_error(

@@ -2,27 +2,63 @@
 
 import json
 import logging
+from typing import Callable
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import ValidationError
 
 from aind_data_transfer_service_server import (
     __version__ as aind_data_transfer_service_version,
 )
 from aind_data_transfer_service_server.airflow import airflow_client
+from aind_data_transfer_service_server.configs.csv_handler import (
+    map_csv_row_to_job,
+    map_csv_row_to_job_v3,
+)
+from aind_data_transfer_service_server.configs.job_upload_template import JobUploadTemplateV3
 from aind_data_transfer_service_server.log_handler import EventType, log_submit_job_request_v3
 from aind_data_transfer_service_server.models.api import (
     ErrorResponse,
     SubmitJobsResponse,
+    ValidateCsvV3Response,
     ValidateJsonResponse,
 )
+from aind_data_transfer_service_server.models.core import validation_context
 from aind_data_transfer_service_server.models.v3 import SubmitJobRequestV3
 from aind_data_transfer_service_server.openapi import _ERRORS, _json_body, _ref
 from aind_data_transfer_service_server.parameter_store import get_job_types, get_step_presets
-from aind_data_transfer_service_server.routes.jobs import get_current_jobs
+from aind_data_transfer_service_server.routes.jobs import (
+    TEMPLATE_RESPONSES,
+    _get_validation_context,
+    get_current_jobs,
+    read_csv_file,
+    template_response,
+)
 from aind_data_transfer_service_server.settings import settings
 
+_CSV_FILE_BODY_V3 = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "multipart/form-data": {
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "file": {"type": "string", "format": "binary"},
+                        "transfer_version": {
+                            "type": "string",
+                            "enum": ["v2", "v3"],
+                            "default": "v2",
+                            "description": "Version of the jobs in the file.",
+                        },
+                    },
+                    "required": ["file"],
+                }
+            }
+        },
+    }
+}
 _V3_DISABLED_MESSAGE = "v3 submissions are turned off. Use validate_json to check requests."
 
 
@@ -78,6 +114,102 @@ async def validate_json_v3(request: Request) -> JSONResponse:
             },
         },
     )
+
+
+async def _get_csv_row_mapper(request: Request, version: str) -> Callable[[dict], dict]:
+    """
+    Get a function that validates a csv row as a job of the version and returns it as json.
+
+    Parameters
+    ----------
+    request : Request
+    version : str
+
+    Returns
+    -------
+    Callable[[dict], dict]
+    """
+    if version == "v3":
+        context = {
+            "job_types": await get_job_types("v3"),
+            "step_presets": await get_step_presets("v3"),
+        }
+        return lambda row: json.loads(
+            map_csv_row_to_job_v3(row=row, context=context).model_dump_json(exclude_none=True)
+        )
+    context_v2 = await _get_validation_context(request)
+
+    def to_json_v2(row: dict) -> dict:
+        """
+        Validate a csv row as a v2 job and return it as json.
+
+        Parameters
+        ----------
+        row : dict
+
+        Returns
+        -------
+        dict
+        """
+        with validation_context(context_v2):
+            job = map_csv_row_to_job(row=row)
+        return json.loads(job.model_dump_json(round_trip=True, exclude_none=True, warnings=False))
+
+    return to_json_v2
+
+
+async def validate_csv_v3(request: Request) -> JSONResponse:
+    """
+    Validate a csv or xlsx file of v2 or v3 jobs. Return parsed contents as json.
+
+    The transfer_version form field sets whether the rows are v2 or v3 jobs, and
+    defaults to v2.
+
+    Returns
+    -------
+    JSONResponse
+    """
+    logging.info("Received request to validate csv v3")
+    async with request.form() as form:
+        version = None
+        jobs = []
+        errors = []
+        transfer_version = str(form.get("transfer_version") or "v2").strip()
+        if not form["file"].filename.endswith((".csv", ".xlsx")):
+            errors.append("Invalid input file type")
+        elif transfer_version not in ["v2", "v3"]:
+            errors.append(f"transfer_version must be v2 or v3, not {transfer_version}")
+        else:
+            version = transfer_version
+            csv_reader = read_csv_file(form["file"].filename, await form["file"].read())
+            to_json = await _get_csv_row_mapper(request, version)
+            for row in csv_reader:
+                if not any(row.values()):
+                    continue
+                try:
+                    jobs.append(to_json(row))
+                except ValidationError as e:
+                    errors.append(e.json())
+                except Exception as e:
+                    errors.append(f"{str(e.args)}")
+    return JSONResponse(
+        status_code=406 if errors else 200,
+        content={
+            "message": "There were errors" if errors else "Valid Data",
+            "data": {"transfer_version": version, "jobs": jobs, "errors": errors},
+        },
+    )
+
+
+async def download_job_template_v3(_: Request) -> StreamingResponse:
+    """
+    Get v3 job template as xlsx filestream for download.
+
+    Returns
+    -------
+    StreamingResponse
+    """
+    return template_response(JobUploadTemplateV3)
 
 
 async def submit_jobs_v3(request: Request) -> JSONResponse:
@@ -148,4 +280,23 @@ router.add_api_route(
         **_ERRORS,
     },
     openapi_extra=_json_body(_ref(SubmitJobRequestV3)),
+)
+router.add_api_route(
+    "/api/v3/validate_csv",
+    validate_csv_v3,
+    methods=["POST"],
+    operation_id="validate_csv_v3",
+    responses={
+        200: {"model": ValidateCsvV3Response},
+        406: {"model": ValidateCsvV3Response, "description": "Invalid file"},
+    },
+    openapi_extra=_CSV_FILE_BODY_V3,
+)
+router.add_api_route(
+    "/api/v3/job_upload_template",
+    download_job_template_v3,
+    methods=["GET"],
+    operation_id="get_job_upload_template_v3",
+    response_class=StreamingResponse,
+    responses=TEMPLATE_RESPONSES,
 )

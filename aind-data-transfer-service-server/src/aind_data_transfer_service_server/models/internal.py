@@ -1,6 +1,7 @@
 """Module for internal data models used in application."""
 
 import ast
+import os
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, ClassVar, List, Optional, Union
 
@@ -41,7 +42,7 @@ class AirflowDagRunsResponse(BaseModel):
 class AirflowDagRunsRequestParameters(BaseModel):
     """Model for parameters when requesting info from dag_runs endpoint."""
 
-    dag_ids: list[str] = ["transform_and_upload_v2"]
+    dag_ids: list[str] = ["transform_and_upload_v2", "transform_and_upload_v3"]
     page_limit: int = 250  # Increased from 100 to reduce total requests
     page_offset: int = 0
     states: Optional[list[str]] = []
@@ -218,8 +219,11 @@ class JobStatus(BaseModel):
         -------
         JobStatus
         """
-        name = airflow_dag_run.conf.get("s3_prefix", "")
-        job_type = airflow_dag_run.conf.get("job_type", "")
+        conf = airflow_dag_run.conf
+        # v3 jobs don't have an s3_prefix, so use the data_root folder name
+        data_root = str(conf.get("data_root") or "")
+        name = conf.get("s3_prefix") or os.path.basename(data_root.rstrip("/"))
+        job_type = conf.get("job_type", "")
         return cls(
             dag_id=airflow_dag_run.dag_id,
             end_time=airflow_dag_run.end_date,
@@ -395,3 +399,39 @@ class JobParamInfo(BaseModel):
         if modality:
             return f"{prefix}/{job_type}/tasks/{task_id}/{modality}"
         return f"{prefix}/{job_type}/tasks/{task_id}"
+
+
+class StepPresetInfo(BaseModel):
+    """Model for step preset info from AWS Parameter Store."""
+
+    name: Optional[str]
+    last_modified: Optional[datetime]
+    step: str
+    preset: str
+    version: str
+
+    @classmethod
+    def from_aws_describe_parameter(
+        cls, parameter: "ParameterMetadataTypeDef", step: str, preset: str, version: str
+    ) -> "StepPresetInfo":
+        """
+        Map the parameter to the model.
+
+        Parameters
+        ----------
+        parameter : ParameterMetadataTypeDef
+        step : str
+        preset : str
+        version : str
+
+        Returns
+        -------
+        StepPresetInfo
+        """
+        return cls(
+            name=parameter.get("Name"),
+            last_modified=parameter.get("LastModifiedDate"),
+            step=step,
+            preset=preset,
+            version=version,
+        )
