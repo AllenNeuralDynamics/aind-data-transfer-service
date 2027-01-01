@@ -3,7 +3,7 @@
 from typing import List
 
 from fastapi_cache.decorator import cache
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from aind_data_transfer_service_server.settings import settings
 

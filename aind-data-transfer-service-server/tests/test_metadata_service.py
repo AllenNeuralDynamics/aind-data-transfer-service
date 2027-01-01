@@ -4,7 +4,7 @@ import json
 from unittest.mock import MagicMock, patch
 
 import pytest
-from httpx import Request, Response
+from httpx2 import Request, Response
 
 from aind_data_transfer_service_server.metadata_service import get_project_names
 
@@ -13,7 +13,7 @@ from aind_data_transfer_service_server.metadata_service import get_project_names
 class TestMetadataService:
     """Tests metadata_service."""
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_get_project_names(self, mock_get: MagicMock) -> None:
         """Tests get_project_names method."""
         mock_response = Response(

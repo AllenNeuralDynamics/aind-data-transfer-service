@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "aind-data-transfer-service-server"
 description = "Service that handles requests to upload data to the cloud"
 license = "MIT"
-requires-python = ">=3.10,<3.14"
+requires-python = ">=3.11,<3.14"
 authors = [
     {name = "Allen Institute for Neural Dynamics"}
 ]
@@ -26,8 +26,7 @@ dependencies = [
     "boto3",
     "fastapi>=0.115.13",
     "fastapi-cache2[redis]>=0.2.2",
-    "httpx",
-    "httpx2; python_version >= '3.11'",
+    "httpx2",
     "itsdangerous",
     "jinja2",
     "python-multipart",

@@ -11,15 +11,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v6
-    - name: Set up Python 3.10
+    - name: Set up Python 3.13
       uses: astral-sh/setup-uv@v7
       with:
-        python-version: "3.10"
+        python-version: "3.13"
     - name: Generate clients
       run: scripts/generate_clients.sh
     - name: Install and import clients
       run: |
-        uv venv /tmp/clients
+        # The clients still support Python 3.10
+        uv venv -p 3.10 /tmp/clients
         uv pip install -p /tmp/clients ./aind-data-transfer-service-client ./aind-data-transfer-service-async-client
         /tmp/clients/bin/python -c "
         from aind_data_transfer_service_client import DefaultApi, SubmitJobRequestV2

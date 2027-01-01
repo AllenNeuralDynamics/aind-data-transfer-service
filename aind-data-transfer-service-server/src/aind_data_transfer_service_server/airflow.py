@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from typing import List, Optional
 
 from fastapi_cache.decorator import cache
-from httpx import AsyncClient
+from httpx2 import AsyncClient
 
 from aind_data_transfer_service_server.models.internal import (
     AirflowDagRunsRequestParameters,
@@ -96,7 +96,7 @@ async def get_airflow_jobs(
         client: AsyncClient, url: str, request_body: dict
     ) -> tuple[int, List[dict]]:
         """
-        Fetch jobs using httpx async client.
+        Fetch jobs using httpx2 async client.
 
         Parameters
         ----------

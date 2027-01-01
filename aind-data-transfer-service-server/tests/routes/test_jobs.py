@@ -11,7 +11,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.responses import StreamingResponse
 from fastapi.testclient import TestClient
-from httpx import Request, Response
+from httpx2 import Request, Response
 
 from aind_data_transfer_service_server import (
     __version__ as aind_data_transfer_service_version,
@@ -51,7 +51,7 @@ SAMPLE_CSV_EMPTY_ROWS_2 = TEST_DIRECTORY / "resources" / "sample_empty_rows_2.cs
 class TestJobs:
     """Tests routes.jobs."""
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     async def test_get_job_status_list_default(
         self,
         mock_post: MagicMock,
@@ -153,7 +153,7 @@ class TestJobs:
         assert all(v is not None for v in posted_body.values())
         assert 1 == len(caplog.messages)
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     async def test_get_job_status_list_query_params(
         self,
         mock_post: MagicMock,
@@ -188,7 +188,7 @@ class TestJobs:
         mock_post.assert_called_once()
         assert mock_post.call_args_list[0][0][0] == "airflow_jobs_url/~/dagRuns/list"
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     async def test_get_job_status_list_validation_error(
         self, mock_post: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -212,7 +212,7 @@ class TestJobs:
         assert 3 == len(caplog.messages)
         mock_post.assert_not_called()
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     async def test_get_job_status_list_get_all_jobs(
         self,
         mock_post: MagicMock,
@@ -257,7 +257,7 @@ class TestJobs:
         assert response_content["data"]["total_entries"] == 300
         assert len(response_content["data"]["job_status_list"]) == 500
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     async def test_get_job_status_list_error(
         self, mock_post: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -270,7 +270,7 @@ class TestJobs:
         mock_post.assert_called_once()
         assert mock_post.call_args_list[0][0][0] == "airflow_jobs_url/~/dagRuns/list"
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_get_tasks_list_query_params(
         self,
         mock_get: MagicMock,
@@ -513,7 +513,7 @@ class TestJobs:
             },
         }
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_get_tasks_list_validation_error(
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -529,7 +529,7 @@ class TestJobs:
         assert response_content["message"] == "Error validating request parameters"
         mock_get.assert_not_called()
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_get_tasks_list_error(
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -546,7 +546,7 @@ class TestJobs:
         assert response.json() == INTERNAL_ERROR_CONTENT
         assert "mock error" in caplog.text
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_get_task_logs_query_params(
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -587,7 +587,7 @@ class TestJobs:
             },
         }
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_get_task_logs_validation_error(
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -605,7 +605,7 @@ class TestJobs:
         assert 1 == len(caplog.messages)
         mock_get.assert_not_called()
 
-    @patch("httpx.AsyncClient.get")
+    @patch("httpx2.AsyncClient.get")
     async def test_get_task_logs_error(
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -815,7 +815,7 @@ class TestJobs:
         assert response.status_code == 406
         assert 1 == len(caplog.messages)
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     @patch("aind_data_transfer_service_server.routes.jobs.get_airflow_jobs")
     @patch("aind_data_transfer_service_server.routes.jobs.get_project_names")
     @patch("aind_data_transfer_service_server.routes.jobs.get_job_types")
@@ -841,7 +841,7 @@ class TestJobs:
         mock_get_airflow_jobs.assert_called_once()
         assert 1 == mock_get_project_names.call_count
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     @patch("aind_data_transfer_service_server.routes.jobs.get_airflow_jobs")
     @patch("aind_data_transfer_service_server.routes.jobs.get_project_names")
     @patch("aind_data_transfer_service_server.routes.jobs.get_job_types")
@@ -877,7 +877,7 @@ class TestJobs:
         assert 1 == mock_get_project_names.call_count
         assert 5 == len(caplog.messages)
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     @patch("aind_data_transfer_service_server.routes.jobs.get_airflow_jobs")
     @patch("aind_data_transfer_service_server.routes.jobs.get_project_names")
     @patch("aind_data_transfer_service_server.routes.jobs.get_job_types")
@@ -913,7 +913,7 @@ class TestJobs:
         assert 1 == mock_get_project_names.call_count
         assert 6 == len(caplog.messages)
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     @patch("aind_data_transfer_service_server.routes.jobs.get_airflow_jobs")
     @patch("aind_data_transfer_service_server.routes.jobs.get_project_names")
     @patch("aind_data_transfer_service_server.routes.jobs.get_job_types")
@@ -969,7 +969,7 @@ class TestJobs:
         mock_get_airflow_jobs.assert_called_once()
         assert 1 == mock_get_project_names.call_count
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     @patch("aind_data_transfer_service_server.routes.jobs.get_airflow_jobs")
     @patch("aind_data_transfer_service_server.routes.jobs.get_project_names")
     @patch("aind_data_transfer_service_server.routes.jobs.get_job_types")
@@ -1073,7 +1073,7 @@ class TestJobs:
         mock_get_job_types.assert_called_once_with("v2")
         assert 1 == mock_get_project_names.call_count
 
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.post")
     @patch("aind_data_transfer_service_server.routes.jobs.get_project_names")
     @patch("aind_data_transfer_service_server.routes.jobs.get_job_types")
     async def test_validate_json_v2_invalid_current(
@@ -1145,8 +1145,8 @@ class TestJobs:
         mock_get_job_types.assert_called_once_with("v2")
         assert 1 == mock_get_project_names.call_count
 
-    @patch("httpx.AsyncClient.patch")
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.patch")
+    @patch("httpx2.AsyncClient.post")
     async def test_cancel_jobs_200(
         self,
         mock_post: MagicMock,
@@ -1185,8 +1185,8 @@ class TestJobs:
             },
         )
 
-    @patch("httpx.AsyncClient.patch")
-    @patch("httpx.AsyncClient.post")
+    @patch("httpx2.AsyncClient.patch")
+    @patch("httpx2.AsyncClient.post")
     async def test_cancel_jobs_500(
         self,
         mock_post: MagicMock,

@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from aind_data_transfer_service_server.errors import INTERNAL_ERROR_CONTENT
 
 
-@patch("httpx.AsyncClient.post")
+@patch("httpx2.AsyncClient.post")
 def test_internal_error_hides_details(
     mock_post: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
 ) -> None:

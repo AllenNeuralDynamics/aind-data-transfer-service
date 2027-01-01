@@ -151,9 +151,8 @@ def client() -> Generator[TestClient, Any, None]:
     # Import moved to be able to mock cache
     from aind_data_transfer_service_server.main import app
 
-    # Suppress httpx logging during tests to avoid polluting caplog
-    for logger in ("httpx", "httpx2"):
-        logging.getLogger(logger).setLevel(logging.WARNING)
+    # Suppress httpx2 logging during tests to avoid polluting caplog
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
 
     with TestClient(app) as c:
         yield c
