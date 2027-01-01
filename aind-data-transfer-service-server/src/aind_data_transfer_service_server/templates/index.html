@@ -75,6 +75,11 @@
         </fieldset>
         </div><br><br>
     <form id="file_form" method="post" enctype="multipart/form-data">
+        <label for="transfer_version" title="Version of the jobs in the file. Download the matching template from the Job Submit Template links.">Transfer version:</label>
+        <select id="transfer_version" name="transfer_version" onchange="resetJobs()">
+            <option value="v2" selected>v2</option>
+            <option value="v3">v3</option>
+        </select><br><br>
         <label for="file">Please select a .csv or .xlsx file:</label>
         <input type="file" id="file" name="file" accept=".csv,.xlsx" onchange="validateJobs(this)" onclick="this.value=null"><br><br>
     </form>
@@ -96,6 +101,7 @@
     </div>
     <script>
         var jobs = []
+        var jobsVersion = null
         var parsing_errors = []
         const msgTypes = {
             "validatePending": "Validating...",
@@ -143,6 +149,60 @@
             }
             table.appendChild(tr);
         };
+        resetJobs = function() {
+            document.getElementById("file").value = null;
+            jobs = [];
+            jobsVersion = null;
+            parsing_errors = [];
+            setMessage("");
+            $("#response").html("");
+        };
+        renderJobsV2 = function(table, tr, td) {
+            addTableRow(
+                ["job_type", "project_name", "s3_bucket", "platform", "subject_id", "acq_datetime", "metadata_dir", "modality", "modality.input_source", "json"],
+                table, tr, td, true
+            );
+            for (let job of jobs) {
+                let modalities = job.tasks?.modality_transformation_settings;
+                if (modalities) {
+                    modalities = Object.entries(modalities).map(([key, value]) => ({
+                        abbreviation: key,
+                        input_source: value.job_settings?.input_source
+                    }));
+                }
+                let modalitiesLength = modalities ? modalities.length: 0;
+                let metadata_dir = job.tasks?.gather_preliminary_metadata?.job_settings?.metadata_dir;
+                addTableRow(
+                    [
+                        { value: job.job_type,                 rowspan: modalitiesLength },
+                        { value: job.project_name,             rowspan: modalitiesLength },
+                        { value: job.s3_bucket,                rowspan: modalitiesLength },
+                        { value: job.platform?.abbreviation ?? "",    rowspan: modalitiesLength },
+                        { value: job.subject_id,               rowspan: modalitiesLength },
+                        { value: job.acq_datetime,             rowspan: modalitiesLength },
+                        { value: metadata_dir ?? "",           rowspan: modalitiesLength },
+                        modalities ? modalities[0].abbreviation : "",
+                        modalities ? modalities[0].input_source : ""
+                    ], table, tr, td, false, job
+                );
+                for (let mRow = 1; mRow < modalitiesLength; mRow++) {
+                    let modality = modalities[mRow];
+                    addTableRow(
+                        [ modality.abbreviation, modality.input_source ],
+                        table, tr, td, false
+                    );
+                }
+            }
+        };
+        renderJobsV3 = function(table, tr, td) {
+            addTableRow(["job_type", "data_root", "s3_bucket", "modalities", "json"], table, tr, td, true);
+            for (let job of jobs) {
+                addTableRow(
+                    [job.job_type, job.data_root, job.s3_bucket, (job.tasks?.processing?.modalities ?? []).join(", ")],
+                    table, tr, td, false, job
+                );
+            }
+        };
         validateJobs = function(fileElement) {
             if (fileElement.files.length != 1) {
                 // File attach was cancelled by user
@@ -155,7 +215,7 @@
             }
             var formData = new FormData(document.getElementById("file_form"));
             $.ajax({
-                url: "/api/v2/validate_csv",
+                url: "/api/v3/validate_csv",
                 type: "POST",
                 data: formData,
                 cache: false,
@@ -168,44 +228,13 @@
                 success: function(data) {
                     setMessage(msgTypes.validateSuccess);
                     jobs = data["data"]["jobs"];
+                    jobsVersion = data["data"]["transfer_version"];
                     parsing_errors = [];
-                    let jobsLength = jobs.length;
-                    var table = document.createElement('table'), tr, td, row;
-                    addTableRow(
-                        ["job_type", "project_name", "s3_bucket", "platform", "subject_id", "acq_datetime", "metadata_dir", "modality", "modality.input_source", "json"],
-                        table, tr, td, true
-                    );
-                    for (row = 0; row < jobsLength; row++) {
-                        let job = jobs[row];
-                        let modalities = job.tasks?.modality_transformation_settings;
-                        if (modalities) {
-                            modalities = Object.entries(modalities).map(([key, value]) => ({
-                                abbreviation: key,
-                                input_source: value.job_settings?.input_source
-                            }));
-                        }
-                        let modalitiesLength = modalities ? modalities.length: 0;
-                        let metadata_dir = job.tasks?.gather_preliminary_metadata?.job_settings?.metadata_dir;
-                        addTableRow(
-                            [
-                                { value: job.job_type,                 rowspan: modalitiesLength },
-                                { value: job.project_name,             rowspan: modalitiesLength },
-                                { value: job.s3_bucket,                rowspan: modalitiesLength },
-                                { value: job.platform?.abbreviation ?? "",    rowspan: modalitiesLength },
-                                { value: job.subject_id,               rowspan: modalitiesLength },
-                                { value: job.acq_datetime,             rowspan: modalitiesLength },
-                                { value: metadata_dir ?? "",           rowspan: modalitiesLength },
-                                modalities ? modalities[0].abbreviation : "",
-                                modalities ? modalities[0].input_source : ""
-                            ], table, tr, td, false, job
-                        );
-                        for (let mRow = 1; mRow < modalitiesLength; mRow++) {
-                            let modality = modalities[mRow];
-                            addTableRow(
-                                [ modality.abbreviation, modality.input_source ],
-                                table, tr, td, false
-                            );
-                        }
+                    var table = document.createElement('table'), tr, td;
+                    if (jobsVersion == "v3") {
+                        renderJobsV3(table, tr, td);
+                    } else {
+                        renderJobsV2(table, tr, td);
                     }
                     $("#response").html(table);
                 },
@@ -243,7 +272,7 @@
                 job_settings["email_notification_types"] = mail_type
                 job_settings["upload_jobs"] = jobs
                 $.ajax({
-                    url: "/api/v2/submit_jobs",
+                    url: `/api/${jobsVersion}/submit_jobs`,
                     type: "POST",
                     data: JSON.stringify(job_settings),
                     contentType: 'application/json; charset=utf-8',
@@ -253,6 +282,7 @@
                     },
                     success: function (data) {
                         jobs = []
+                        jobsVersion = null
                         parsing_errors = []
                         setMessage(msgTypes.submitSuccess);
                         $("#response").html(data);
@@ -260,12 +290,14 @@
                     error: function(data) {
                         jobs = []
                         setMessage(msgTypes.submitError);
+                        // v2 returns errors as a json string, v3 as a list
                         let errors = data.responseJSON["data"]["errors"];
                         try {
-                            parsing_errors = JSON.parse(errors).map((err) => JSON.stringify(err));
+                            errors = (typeof errors == "string") ? JSON.parse(errors) : errors;
                         } catch (e) {
-                            parsing_errors = (typeof errors == "string") ? [errors] : errors;
+                            errors = [errors];
                         }
+                        parsing_errors = [].concat(errors).map((err) => (typeof err == "string") ? err : JSON.stringify(err));
                         $("#response").html(parsing_errors.map((errStr) => {
                             return `<li>${errStr}</li>`
                         }));
