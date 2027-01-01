@@ -33,6 +33,7 @@ uv run pytest # Check tests and test coverage
 The server reads its settings from environment variables. To start it with placeholder values, create a `.env` file in this folder (it's gitignored):
 
 ```bash
+ENV_NAME=local
 APP_SECRET_KEY=local-secret
 AIND_AIRFLOW_SERVICE_URL=http://localhost:8080/api/v1/dags/run_list_of_jobs/dagRuns
 AIND_AIRFLOW_SERVICE_JOBS_URL=http://localhost:8080/api/v1/dags
@@ -48,7 +49,7 @@ Then start the server and open http://localhost:5000:
 uv run --env-file .env uvicorn aind_data_transfer_service_server.main:app --reload --port 5000
 ```
 
-With placeholder values, the pages and job templates load, but anything that calls Airflow (job status, submitting jobs, validating v2 files) or Parameter Store (the Job Parameters page, validating v3 files) returns an error. To read the dev Parameter Store, also set `AWS_REGION` and AWS credentials that can read it, for example with `AWS_PROFILE`. Signing in, which is needed to edit parameters, also needs the SSO settings `CLIENT_ID`, `CLIENT_SECRET` and `AUTHORITY`.
+With placeholder values, the pages and job templates load, but anything that calls Airflow (job status, submitting jobs, validating v2 files) or Parameter Store (the Job Parameters page, validating v3 files) returns an error. To read the dev Parameter Store, also set `AWS_DEFAULT_REGION=us-west-2` and AWS credentials that can read it, for example with `AWS_PROFILE`. With `ENV_NAME=local`, Log in signs you in as "local user" without SSO, so you can edit parameters.
 
 See the [contributor guidelines](https://aind-data-transfer-service.readthedocs.io/en/latest/Contributing.html) for more details.
 
