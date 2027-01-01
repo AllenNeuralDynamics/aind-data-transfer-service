@@ -8,6 +8,8 @@ from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 from httpx2 import Request, Response
 
+from aind_data_transfer_service_server.routes.pages import templates
+
 
 @pytest.mark.asyncio
 class TestPages:
@@ -215,3 +217,12 @@ class TestPages:
         assert "Unable to retrieve task logs from airflow" in response.text
         assert "secret detail" not in response.text
         assert "secret detail" in caplog.text
+
+    @pytest.mark.parametrize("page", ["/", "/jobs", "/job_params"])
+    async def test_banner_message(self, page: str, client: TestClient) -> None:
+        """Tests the banner is shown on each page only when a message is set."""
+        alert = '<div class="alert alert-warning py-2 mb-2" role="alert">'
+        assert alert not in client.get(page).text
+        with patch.dict(templates.env.globals, {"banner_message": "Maintenance <b>today</b>"}):
+            html = client.get(page).text
+        assert f"{alert}Maintenance &lt;b&gt;today&lt;/b&gt;</div>" in html

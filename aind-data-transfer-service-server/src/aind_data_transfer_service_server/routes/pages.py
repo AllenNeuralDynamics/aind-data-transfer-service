@@ -19,6 +19,7 @@ from aind_data_transfer_service_server.settings import settings
 
 template_directory = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "templates"))
 templates = Jinja2Templates(directory=template_directory)
+templates.env.globals["banner_message"] = settings.banner_message
 
 
 async def index(request: Request) -> HTMLResponse:

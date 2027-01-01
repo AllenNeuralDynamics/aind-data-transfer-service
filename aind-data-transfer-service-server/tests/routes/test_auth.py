@@ -77,6 +77,17 @@ class TestAuth:
         assert response.status_code == 307
 
     @patch("aind_data_transfer_service_server.routes.auth.OAuth")
+    async def test_auth_session_max_age(
+        self, mock_set_oauth: MagicMock, client: TestClient
+    ) -> None:
+        """Tests the session cookie set at sign-in expires after session_max_age."""
+        mock_set_oauth.return_value.azure.authorize_access_token = AsyncMock(
+            return_value={"userinfo": {"some_user": "info"}}
+        )
+        response = client.get("/auth", follow_redirects=False)
+        assert "Max-Age=28800" in response.headers["set-cookie"]
+
+    @patch("aind_data_transfer_service_server.routes.auth.OAuth")
     async def test_auth(
         self,
         mock_set_oauth: MagicMock,

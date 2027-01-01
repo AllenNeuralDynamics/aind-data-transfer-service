@@ -58,3 +58,13 @@ def test_settings_step_preset_prefix_set(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("AIND_AIRFLOW_STEP_PRESET_PREFIX", "/other/step_presets")
     settings = Settings()
     assert "/other/step_presets" == settings.aind_airflow_step_preset_prefix
+
+
+def test_settings_banner_and_session(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests the banner message and session max age are read from env vars."""
+    assert Settings().banner_message is None
+    monkeypatch.setenv("BANNER_MESSAGE", "Maintenance on Friday")
+    monkeypatch.setenv("SESSION_MAX_AGE", "3600")
+    settings = Settings()
+    assert "Maintenance on Friday" == settings.banner_message
+    assert 3600 == settings.session_max_age

@@ -121,4 +121,8 @@ app.add_middleware(
     allow_methods=["GET"],
     allow_headers=["*"],
 )
-app.add_middleware(SessionMiddleware, secret_key=settings.app_secret_key.get_secret_value())
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.app_secret_key.get_secret_value(),
+    max_age=settings.session_max_age,
+)

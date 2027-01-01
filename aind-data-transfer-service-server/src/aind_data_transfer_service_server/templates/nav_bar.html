@@ -16,6 +16,9 @@
     {% endif %}
   </div>
 </nav>
+{% if banner_message %}
+<div class="alert alert-warning py-2 mb-2" role="alert">{{ banner_message }}</div>
+{% endif %}
 <div class="modal fade" id="template-modal" tabindex="-1" aria-labelledby="template-modal-label" aria-hidden="true">
   <div class="modal-dialog modal-sm">
     <div class="modal-content">
