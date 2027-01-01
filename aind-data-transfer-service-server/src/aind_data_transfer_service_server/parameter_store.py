@@ -4,7 +4,7 @@ import asyncio
 import json
 import logging
 import re
-from typing import TYPE_CHECKING, List
+from typing import TYPE_CHECKING, Dict, List
 
 import boto3
 from fastapi_cache.decorator import cache
@@ -34,6 +34,52 @@ async def get_job_types(version: str) -> List[str]:
     params = await asyncio.to_thread(get_parameter_infos, version)
     job_types = list(set([p.job_type for p in params]))
     return job_types
+
+
+@cache(300)
+async def get_step_presets(version: str) -> Dict[str, List[str]]:
+    """
+    Get the step preset names for each step.
+
+    Parameters
+    ----------
+    version : str
+
+    Returns
+    -------
+    Dict[str, List[str]]
+      Step names mapped to their preset names.
+    """
+    return await asyncio.to_thread(_list_step_presets, version)
+
+
+def _list_step_presets(version: str) -> Dict[str, List[str]]:
+    """
+    List step presets, stored as {step_preset_prefix}/{version}/{step}/{name}.
+
+    Parameters
+    ----------
+    version : str
+
+    Returns
+    -------
+    Dict[str, List[str]]
+    """
+    prefix = f"{settings.aind_airflow_step_preset_prefix}/{version}"
+    ssm_client = boto3.client("ssm")
+    paginator = ssm_client.get_paginator("describe_parameters")
+    params_iterator = paginator.paginate(
+        ParameterFilters=[{"Key": "Path", "Option": "Recursive", "Values": [prefix]}]
+    )
+    step_presets: Dict[str, List[str]] = dict()
+    param_regex = f"{re.escape(prefix)}/(?P<step>[^/]+)/(?P<name>[^/]+)$"
+    for page in params_iterator:
+        for param in page["Parameters"]:
+            if match := re.match(param_regex, param.get("Name")):
+                step_presets.setdefault(match.group("step"), []).append(match.group("name"))
+            else:
+                logging.info(f"Ignoring {param.get('Name')}")
+    return step_presets
 
 
 def get_parameter_infos(version: str) -> List[JobParamInfo]:

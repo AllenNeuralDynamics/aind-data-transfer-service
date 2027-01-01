@@ -24,8 +24,10 @@ from aind_data_transfer_service_server.models.api import (
 from aind_data_transfer_service_server.models.core import (
     SubmitJobRequestV2,
 )
+from aind_data_transfer_service_server.models.v3 import SubmitJobRequestV3
 from aind_data_transfer_service_server.routes.auth import auth, login, logout
 from aind_data_transfer_service_server.routes.jobs import router as jobs_router
+from aind_data_transfer_service_server.routes.jobs_v3 import router as jobs_v3_router
 from aind_data_transfer_service_server.routes.pages import (
     admin,
     index,
@@ -76,6 +78,7 @@ app = FastAPI(
     routes=routes,
 )
 app.include_router(jobs_router)
+app.include_router(jobs_v3_router)
 app.include_router(parameters_router)
 
 
@@ -98,7 +101,7 @@ def custom_openapi() -> dict:
         routes=app.routes,
     )
     components = schema.setdefault("components", {}).setdefault("schemas", {})
-    for model in (SubmitJobRequestV2, CancelJobRequest):
+    for model in (SubmitJobRequestV2, SubmitJobRequestV3, CancelJobRequest):
         model_schema = model.model_json_schema(ref_template="#/components/schemas/{model}")
         for name, definition in model_schema.pop("$defs", {}).items():
             components.setdefault(name, definition)

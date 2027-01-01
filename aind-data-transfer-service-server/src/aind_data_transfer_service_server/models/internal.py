@@ -297,7 +297,7 @@ class JobParamInfo(BaseModel):
     job_type: str = Field(..., pattern=r"^[^\s/]+$")
     task_id: str = Field(..., pattern=r"^[^\s/]+$")
     modality: Optional[str]
-    version: str = Field(..., pattern=r"^v2$")
+    version: str = Field(..., pattern=r"^v[23]$")
 
     @classmethod
     def from_aws_describe_parameter(

@@ -28,6 +28,14 @@ aind\_data\_transfer\_service\_server.models.internal module
    :show-inheritance:
    :undoc-members:
 
+aind\_data\_transfer\_service\_server.models.v3 module
+------------------------------------------------------
+
+.. automodule:: aind_data_transfer_service_server.models.v3
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 Module contents
 ---------------
 
