@@ -1,7 +1,7 @@
 """Tests routes.parameters module."""
 
 import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from botocore.exceptions import ClientError
@@ -218,12 +218,14 @@ class TestParameters:
             assert response_content == INTERNAL_ERROR_CONTENT
         assert "Parameter not found" in caplog.text
 
+    @patch("aind_data_transfer_service_server.routes.parameters.clear_parameters_cache")
     @patch("boto3.client")
     @patch("fastapi.Request.session")
     async def test_put_parameter(
         self,
         mock_session: MagicMock,
         mock_ssm_client: MagicMock,
+        mock_clear_cache: AsyncMock,
         client: TestClient,
         caplog: pytest.LogCaptureFixture,
         put_parameter_response: dict,
@@ -253,6 +255,7 @@ class TestParameters:
             "data": mock_param_value,
         }
         assert 3 == len(caplog.messages)
+        mock_clear_cache.assert_awaited_once()
 
     @patch("boto3.client")
     @patch("fastapi.Request.session")
@@ -375,12 +378,14 @@ class TestParameters:
             " PutParameter operation: Parameter max version limit exceeded"
         ) in caplog.text
 
+    @patch("aind_data_transfer_service_server.routes.parameters.clear_parameters_cache")
     @patch("boto3.client")
     @patch("fastapi.Request.session")
     async def test_put_step_preset_v3(
         self,
         mock_session: MagicMock,
         mock_ssm_client: MagicMock,
+        mock_clear_cache: AsyncMock,
         client: TestClient,
         put_parameter_response: dict,
     ) -> None:
@@ -400,6 +405,7 @@ class TestParameters:
             Type="String",
             Overwrite=True,
         )
+        mock_clear_cache.assert_awaited_once()
 
     @patch("boto3.client")
     async def test_put_step_preset_v3_unauthenticated(
