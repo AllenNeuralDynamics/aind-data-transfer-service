@@ -7,6 +7,7 @@ import re
 from typing import TYPE_CHECKING, Dict, List
 
 import boto3
+from fastapi_cache import FastAPICache
 from fastapi_cache.decorator import cache
 
 from aind_data_transfer_service_server.models.internal import (
@@ -18,8 +19,10 @@ from aind_data_transfer_service_server.settings import settings
 if TYPE_CHECKING:
     from mypy_boto3_ssm.type_defs import PutParameterResultTypeDef
 
+PARAMETERS_CACHE_NAMESPACE = "parameters"
 
-@cache(300)
+
+@cache(expire=60, namespace=PARAMETERS_CACHE_NAMESPACE)
 async def get_job_types(version: str) -> List[str]:
     """
     Get a list of job_types.
@@ -37,7 +40,7 @@ async def get_job_types(version: str) -> List[str]:
     return job_types
 
 
-@cache(300)
+@cache(expire=60, namespace=PARAMETERS_CACHE_NAMESPACE)
 async def get_step_presets(version: str) -> Dict[str, List[str]]:
     """
     Get the step preset names for each step.
@@ -55,6 +58,11 @@ async def get_step_presets(version: str) -> Dict[str, List[str]]:
     for info in await asyncio.to_thread(get_step_preset_infos, version):
         step_presets.setdefault(info.step, []).append(info.preset)
     return step_presets
+
+
+async def clear_parameters_cache() -> None:
+    """Clear the cached job types and step presets so saved changes are used right away."""
+    await FastAPICache.clear(namespace=PARAMETERS_CACHE_NAMESPACE)
 
 
 def get_step_preset_parameter_name(version: str, step: str, preset: str) -> str:

@@ -180,5 +180,6 @@ Managing job types and step presets
 -----------------------------------
 
 On the ``Job Parameters`` page, select ``v3`` to see the v3 job types and the
-step presets. Signed-in users can add and edit them there. New job types and
-step presets can take up to 5 minutes to be accepted when jobs are checked.
+step presets. Signed-in users can add and edit them there. Changes made on
+this page are used right away. Changes made directly in AWS Parameter Store can
+take up to a minute to be used.

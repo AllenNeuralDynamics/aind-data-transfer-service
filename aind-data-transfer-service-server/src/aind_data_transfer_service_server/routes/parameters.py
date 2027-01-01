@@ -29,6 +29,7 @@ from aind_data_transfer_service_server.openapi import (
     _param,
 )
 from aind_data_transfer_service_server.parameter_store import (
+    clear_parameters_cache,
     get_parameter_infos,
     get_parameter_value,
     get_step_preset_infos,
@@ -233,6 +234,7 @@ async def put_parameter(request: Request) -> JSONResponse:
             put_parameter_value, param_name=param_name, param_value=param_value
         )
         logging.info(result)
+        await clear_parameters_cache()
         return JSONResponse(
             content={
                 "message": f"Set parameter for {param_name}",
@@ -283,6 +285,7 @@ async def put_step_preset_v3(request: Request) -> JSONResponse:
         put_parameter_value, param_name=param_name, param_value=param_value
     )
     logging.info(result)
+    await clear_parameters_cache()
     return JSONResponse(
         content={"message": f"Set parameter for {param_name}", "data": param_value},
         status_code=200,

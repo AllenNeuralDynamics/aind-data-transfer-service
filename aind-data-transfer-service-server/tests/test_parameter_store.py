@@ -3,11 +3,14 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.inmemory import InMemoryBackend
 
 from aind_data_transfer_service_server.models.internal import (
     JobParamInfo,
 )
 from aind_data_transfer_service_server.parameter_store import (
+    clear_parameters_cache,
     get_job_types,
     get_step_preset_parameter_name,
     get_step_presets,
@@ -67,3 +70,18 @@ class TestParameterStore:
         assert "/step_presets/v3/processing/video" == get_step_preset_parameter_name(
             "v3", "processing", "video"
         )
+
+    async def test_clear_parameters_cache(self) -> None:
+        """Tests that only the cached parameters are cleared."""
+        backend = InMemoryBackend()
+        # init is skipped if the app already initialized the cache
+        FastAPICache.reset()
+        FastAPICache.init(backend, prefix="test-cache")
+        try:
+            await backend.set("test-cache:parameters:abc", b"1")
+            await backend.set("test-cache:other:abc", b"1")
+            await clear_parameters_cache()
+            assert await backend.get("test-cache:parameters:abc") is None
+            assert b"1" == await backend.get("test-cache:other:abc")
+        finally:
+            FastAPICache.reset()
