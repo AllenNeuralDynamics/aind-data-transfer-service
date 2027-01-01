@@ -50,6 +50,7 @@
         {% endif %}
         <!-- job params table -->
         <div>
+            <div id="v2-params-section">
             <table id="job-params-table" class="display compact table table-bordered table-sm" style="font-size: small">
                 <thead>
                     <tr>
@@ -61,6 +62,21 @@
                     </tr>
                 </thead>
             </table>
+            </div>
+            <!-- v3 job params table, shown when v3 is selected -->
+            <div id="v3-params-section" style="display:none;">
+            <table id="job-params-table-v3" class="display compact table table-bordered table-sm" style="font-size: small">
+                <thead>
+                    <tr>
+                        <th>Job Type</th>
+                        <th>Task ID</th>
+                        <th>Modality</th>
+                        <th>Parameter Name</th>
+                        <th>Last Modified</th>
+                    </tr>
+                </thead>
+            </table>
+            </div>
             <!-- modal for displaying param value as json -->
             <!-- if user is signed in, the textarea will be editable and the footer will display the Submit button -->
             <div class="modal fade" id="param-modal" tabindex="-1" aria-labelledby="param-modal-label" aria-hidden="true">
@@ -115,7 +131,8 @@
                 </div>
             </div>
         </div>
-        <!-- v3 step presets table and modal -->
+        <!-- v3 step presets table and modal, shown when v3 is selected -->
+        <div id="step-presets-section" style="display:none;">
         <h4 class="mt-4 mb-2">
             <span>Step Presets (v3)</span>
         </h4>
@@ -175,21 +192,29 @@
                 </div>
             </div>
         </div>
+        </div>
     </div>
     <script>
         const MODALITY_TASKS_BY_VERSION = {{ modality_tasks | tojson }}; // from Jinja context
         const DEFAULT_VERSION = "{{ default_version }}";
         const MODAL_ID = 'param-modal';
         const PRESET_MODAL_ID = 'preset-modal';
+        const TABLE_IDS = {"v2": "job-params-table", "v3": "job-params-table-v3"};
         let currentVersion = DEFAULT_VERSION;
         let MODALITY_TASKS = MODALITY_TASKS_BY_VERSION[currentVersion];
         $(document).ready(function() {
-            createJobParamsTable();
-            createStepPresetsTable();
+            createJobParamsTable(DEFAULT_VERSION);
             $('#param-version-select').on('change', function() {
                 currentVersion = $(this).val();
                 MODALITY_TASKS = MODALITY_TASKS_BY_VERSION[currentVersion];
-                $('#job-params-table').DataTable().ajax.url(`/api/${currentVersion}/parameters`).load();
+                const isV3 = currentVersion === 'v3';
+                $('#v2-params-section').toggle(!isV3);
+                $('#v3-params-section, #step-presets-section').toggle(isV3);
+                // v3 tables are created the first time v3 is selected
+                if (isV3 && !$.fn.dataTable.isDataTable('#job-params-table-v3')) {
+                    createJobParamsTable('v3');
+                    createStepPresetsTable();
+                }
             });
             // Event listeners for the step preset modal
             $(`#${PRESET_MODAL_ID}`).on('show.bs.modal', function(event) {
@@ -289,10 +314,10 @@
             });
         });
         // Create DataTable for job params table
-        function createJobParamsTable() {
-            $('#job-params-table').DataTable({
+        function createJobParamsTable(version) {
+            $(`#${TABLE_IDS[version]}`).DataTable({
                 ajax: {
-                    url: `/api/${currentVersion}/parameters`,
+                    url: `/api/${version}/parameters`,
                     dataSrc: 'data'
                 },
                 processing: true,
@@ -462,7 +487,7 @@
             const taskId = getInputValues('Task ID', modal).input;
             const modality = MODALITY_TASKS.includes(taskId) ? getInputValues('Modality', modal).input : null;
             if (jobType && taskId && (!MODALITY_TASKS.includes(taskId) || modality)) {
-                const table = $('#job-params-table').DataTable();
+                const table = currentParamsTable();
                 const searchStr = `/${jobType}/tasks/${taskId}` + (modality ? `/${modality}` : '');
                 exists = table.column('Parameter Name:title').data().toArray().some(val => val.endsWith(searchStr));
             }
@@ -487,8 +512,11 @@
             }
         }
         // Helper methods to get current values
+        function currentParamsTable() {
+            return $(`#${TABLE_IDS[currentVersion]}`).DataTable();
+        }
         function getUniqueColumnValues(columnTitle) {
-            return Array.from(new Set($('#job-params-table').DataTable().column(`${columnTitle}:title`).data().toArray()));
+            return Array.from(new Set(currentParamsTable().column(`${columnTitle}:title`).data().toArray()));
         }
         function getInputValues(inputField, modal) {
             const selector = `#${MODAL_ID}-${inputField.toLowerCase().replace(' ', '-')}`;
