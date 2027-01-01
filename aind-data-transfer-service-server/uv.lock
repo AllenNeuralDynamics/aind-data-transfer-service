@@ -66,6 +66,7 @@ dependencies = [
 [package.optional-dependencies]
 server = [
     { name = "aind-data-schema" },
+    { name = "aind-settings-utils" },
     { name = "authlib", version = "1.9.12", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "authlib", version = "1.10.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "boto3" },
@@ -109,6 +110,7 @@ docs = ">=3.12"
 requires-dist = [
     { name = "aind-data-schema", marker = "extra == 'server'", specifier = "==2.9.2" },
     { name = "aind-data-schema-models", specifier = ">=0.3.2" },
+    { name = "aind-settings-utils", marker = "extra == 'server'", specifier = ">=0.1.1" },
     { name = "authlib", marker = "extra == 'server'" },
     { name = "boto3", marker = "extra == 'server'" },
     { name = "boto3-stubs", extras = ["ssm"], marker = "extra == 'server'" },
@@ -143,6 +145,20 @@ dev = [
 docs = [
     { name = "furo", marker = "python_full_version >= '3.12'", specifier = "==2025.12.19" },
     { name = "sphinx", marker = "python_full_version >= '3.12'", specifier = ">=9.1.0,<10.0.0" },
+]
+
+[[package]]
+name = "aind-settings-utils"
+version = "0.1.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "pydantic-settings", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, extra = ["aws-secrets-manager"], marker = "python_full_version < '3.11'" },
+    { name = "pydantic-settings", version = "2.16.4", source = { registry = "https://pypi.org/simple" }, extra = ["aws-secrets-manager"], marker = "python_full_version >= '3.11'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/f7/af/83d13e448dde1610638eecb46f4644bd8ed21393177af974dcb5997a4dbb/aind_settings_utils-0.1.1.tar.gz", hash = "sha256:393c24fbd1749c0f408bb2ed24850605c0f02990744b3d5a5cc09091eb69c8cf", size = 13298, upload-time = "2026-04-03T21:01:18.476Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c5/77/d7fe35efe72b13645c6d28266461cd38a00095d605dd723da130a5e3dbd3/aind_settings_utils-0.1.1-py3-none-any.whl", hash = "sha256:71f92b151121eb99aa7fe2996552b82ffd2c4ca239d78f28472d2ce17f6ac17f", size = 6083, upload-time = "2026-04-03T21:01:17.605Z" },
 ]
 
 [[package]]
@@ -1500,6 +1516,11 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/30/a4/2bffa9f8e804325a09867f0e9d30795c80ea9f8d62560bd1b6ad6220eb2f/pydantic_settings-2.15.0-py3-none-any.whl", hash = "sha256:0ba092c291c94baceb5eff768aa0d56400a457585bc0175925a5a5510303da42", size = 69413, upload-time = "2026-08-07T09:24:55.839Z" },
 ]
 
+[package.optional-dependencies]
+aws-secrets-manager = [
+    { name = "boto3" },
+]
+
 [[package]]
 name = "pydantic-settings"
 version = "2.16.4"
@@ -1518,6 +1539,11 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/5b/4f/bc9ffaa137ad0f0b0391632531e089cb0a6cfc879d7ef3185cfc00af60ab/pydantic_settings-2.16.4.tar.gz", hash = "sha256:673acf91cd87e608bdebb9fe45796ba643714357299f9484642d5601b145b508", size = 318325, upload-time = "2026-12-03T10:49:00.357Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d3/35/b4540541f66c9bd9508e44e1147af2032a43bed1f279a696c22dfa4e0e4e/pydantic_settings-2.16.4-py3-none-any.whl", hash = "sha256:4847e7bee4579e8cc3c74beb22e462807270811e6aaadb4d07271a481e9daa75", size = 85055, upload-time = "2026-12-03T10:48:59.138Z" },
+]
+
+[package.optional-dependencies]
+aws-secrets-manager = [
+    { name = "boto3" },
 ]
 
 [[package]]

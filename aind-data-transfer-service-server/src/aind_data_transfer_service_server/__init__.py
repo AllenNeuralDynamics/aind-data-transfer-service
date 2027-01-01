@@ -9,6 +9,8 @@ from logging import LogRecord
 import yaml
 from pythonjsonlogger import json as log_json
 
+from aind_data_transfer_service_server.settings import LoggingSettings
+
 __version__ = version("aind-data-transfer-service-server")
 
 
@@ -36,13 +38,14 @@ class CustomJsonFormatter(log_json.JsonFormatter):
         return dt.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
-if os.path.isfile(os.getenv("LOGGING_CONFIG_FILE", "log_config.yaml")):
-    config_path = os.getenv("LOGGING_CONFIG_FILE", "log_config.yaml")
+_logging_settings = LoggingSettings()
+if os.path.isfile(_logging_settings.logging_config_file):
+    config_path = _logging_settings.logging_config_file
     with open(config_path, "rt") as f:
         config = yaml.safe_load(f.read())
     logging.config.dictConfig(config)
     logging.info(f"Found logging file at: {config_path}")
 else:
     logging.basicConfig(
-        level=os.getenv("LOG_LEVEL", "INFO"),
+        level=_logging_settings.log_level,
     )

@@ -28,7 +28,6 @@ from mypy_boto3_ssm.type_defs import PutParameterResultTypeDef
 from openpyxl import load_workbook
 from pydantic import BaseModel, ValidationError
 from redis.asyncio import from_url  # noqa
-from starlette.config import Config
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import RedirectResponse
 from starlette.routing import Route
@@ -72,25 +71,29 @@ from aind_data_transfer_service_server.models.internal import (
     JobStatus,
     JobTasks,
 )
+from aind_data_transfer_service_server.settings import Settings
 
 _XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 template_directory = os.path.abspath(os.path.join(os.path.dirname(__file__), "templates"))
 templates = Jinja2Templates(directory=template_directory)
 
-# TODO: Add server configs model
-# JOB_STATUS_LIST_SEMAPHORE
-# VALIDATE_AIRFLOW_SEMAPHORE
-# REDIS_URL
-# AIND_METADATA_SERVICE_PROJECT_NAMES_URL
-# AIND_AIRFLOW_SERVICE_URL
-# AIND_AIRFLOW_SERVICE_JOBS_URL
-# AIND_AIRFLOW_SERVICE_PASSWORD
-# AIND_AIRFLOW_SERVICE_USER
-# ENV_NAME
-# LOG_LEVEL
+settings = Settings()
+project_names_url = settings.aind_metadata_service_project_names_url
 
-project_names_url = os.getenv("AIND_METADATA_SERVICE_PROJECT_NAMES_URL")
+
+def _airflow_auth() -> tuple[str, str]:
+    """
+    Get the Airflow user and password for basic auth.
+
+    Returns
+    -------
+    tuple[str, str]
+    """
+    return (
+        settings.aind_airflow_service_user,
+        settings.aind_airflow_service_password.get_secret_value(),
+    )
 
 
 async def validate_csv(request: Request) -> JSONResponse:
@@ -194,18 +197,13 @@ def set_oauth() -> OAuth:
     -------
     OAuth
     """
-    secrets_client = boto3.client("secretsmanager")
-    secret_response = secrets_client.get_secret_value(SecretId=os.getenv("AIND_SSO_SECRET_NAME"))
-    secret_value = json.loads(secret_response["SecretString"])
-    for secrets in secret_value:
-        os.environ[secrets] = secret_value[secrets]
-    config = Config()
-    oauth = OAuth(config)
+    oauth = OAuth()
+    client_secret = settings.client_secret
     oauth.register(
         name="azure",
-        client_id=config("CLIENT_ID"),
-        client_secret=config("CLIENT_SECRET"),
-        server_metadata_url=config("AUTHORITY"),
+        client_id=settings.client_id,
+        client_secret=None if client_secret is None else client_secret.get_secret_value(),
+        server_metadata_url=settings.authority,
         client_kwargs={"scope": "openid email profile"},
     )
     return oauth
@@ -247,12 +245,14 @@ def get_parameter_infos(version: Optional[str] = None) -> List[JobParamInfo]:
             {
                 "Key": "Path",
                 "Option": "Recursive",
-                "Values": [JobParamInfo.get_parameter_prefix(version)],
+                "Values": [
+                    JobParamInfo.get_parameter_prefix(settings.aind_airflow_param_prefix, version)
+                ],
             }
         ]
     )
     params = []
-    param_regex = JobParamInfo.get_parameter_regex(version)
+    param_regex = JobParamInfo.get_parameter_regex(settings.aind_airflow_param_prefix, version)
     for page in params_iterator:
         for param in page["Parameters"]:
             if match := re.match(param_regex, param.get("Name")):
@@ -374,7 +374,7 @@ async def get_airflow_jobs(
         total_entries_x = dag_runs.total_entries
         return (total_entries_x, jobs_list_x)
 
-    airflow_url = os.getenv("AIND_AIRFLOW_SERVICE_JOBS_URL", "").strip("/")
+    airflow_url = settings.aind_airflow_service_jobs_url.strip("/")
     airflow_url = f"{airflow_url}/~/dagRuns/list"
     params = AirflowDagRunsRequestParameters(
         dag_ids=dag_ids,
@@ -387,12 +387,7 @@ async def get_airflow_jobs(
     )
     params_dict = json.loads(params.model_dump_json(exclude_none=True))
     # Send request to Airflow to ListDagRuns
-    async with AsyncClient(
-        auth=(
-            os.getenv("AIND_AIRFLOW_SERVICE_USER"),
-            os.getenv("AIND_AIRFLOW_SERVICE_PASSWORD"),
-        )
-    ) as async_client:
+    async with AsyncClient(auth=_airflow_auth()) as async_client:
         # Fetch initial jobs
         (total_entries, jobs_list) = await fetch_jobs(
             client=async_client,
@@ -528,14 +523,11 @@ async def submit_jobs_v2(request: Request) -> JSONResponse:
             )
 
         async with AsyncClient(
-            auth=(
-                os.getenv("AIND_AIRFLOW_SERVICE_USER"),
-                os.getenv("AIND_AIRFLOW_SERVICE_PASSWORD"),
-            ),
+            auth=_airflow_auth(),
             timeout=Timeout(120.0),
         ) as async_client:
             response = await async_client.post(
-                url=os.getenv("AIND_AIRFLOW_SERVICE_URL"),
+                url=settings.aind_airflow_service_url,
                 json={"conf": full_content},
             )
         response.raise_for_status()
@@ -622,15 +614,10 @@ async def get_tasks_list(request: Request) -> JSONResponse:
     JSONResponse
     """
     try:
-        url = os.getenv("AIND_AIRFLOW_SERVICE_JOBS_URL", "").strip("/")
+        url = settings.aind_airflow_service_jobs_url.strip("/")
         params = AirflowTaskInstancesRequestParameters.from_query_params(request.query_params)
         params_dict = json.loads(params.model_dump_json())
-        async with AsyncClient(
-            auth=(
-                os.getenv("AIND_AIRFLOW_SERVICE_USER"),
-                os.getenv("AIND_AIRFLOW_SERVICE_PASSWORD"),
-            )
-        ) as async_client:
+        async with AsyncClient(auth=_airflow_auth()) as async_client:
             response_tasks = await async_client.get(
                 url=(f"{url}/{params.dag_id}/dagRuns/{params.dag_run_id}/taskInstances"),
             )
@@ -684,16 +671,11 @@ async def get_task_logs(request: Request) -> JSONResponse:
     JSONResponse
     """
     try:
-        url = os.getenv("AIND_AIRFLOW_SERVICE_JOBS_URL", "").strip("/")
+        url = settings.aind_airflow_service_jobs_url.strip("/")
         params = AirflowTaskInstanceLogsRequestParameters.from_query_params(request.query_params)
         params_dict = json.loads(params.model_dump_json())
         params_full = dict(params)
-        async with AsyncClient(
-            auth=(
-                os.getenv("AIND_AIRFLOW_SERVICE_USER"),
-                os.getenv("AIND_AIRFLOW_SERVICE_PASSWORD"),
-            )
-        ) as async_client:
+        async with AsyncClient(auth=_airflow_auth()) as async_client:
             response_logs = await async_client.get(
                 url=(
                     f"{url}/{params.dag_id}/dagRuns/{params.dag_run_id}"
@@ -836,7 +818,7 @@ async def job_params(request: Request) -> HTMLResponse:
         name="job_params.html",
         context=({
             "user_signed_in": user is not None,
-            "project_names_url": os.getenv("AIND_METADATA_SERVICE_PROJECT_NAMES_URL"),
+            "project_names_url": project_names_url,
             "default_version": "v2",
             "modalities": JobParamInfo._MODALITIES_LIST,
             "modality_tasks": JobParamInfo._MODALITY_TASKS,
@@ -904,7 +886,11 @@ def get_parameter_v2(request: Request) -> JSONResponse:
     task_id = request.path_params.get("task_id")
     modality = request.path_params.get("modality")
     param_name = JobParamInfo.get_parameter_name(
-        job_type=job_type, task_id=task_id, modality=modality, version="v2"
+        prefix=settings.aind_airflow_param_prefix,
+        job_type=job_type,
+        task_id=task_id,
+        modality=modality,
+        version="v2",
     )
     try:
         param_value = get_parameter_value(param_name)
@@ -955,6 +941,7 @@ async def put_parameter(request: Request) -> JSONResponse:
             version=request.path_params.get("version"),
         )
         param_name = JobParamInfo.get_parameter_name(
+            prefix=settings.aind_airflow_param_prefix,
             job_type=param_info.job_type,
             task_id=param_info.task_id,
             modality=param_info.modality,
@@ -1023,7 +1010,7 @@ async def login(request: Request) -> RedirectResponse:
     -------
     RedirectResponse
     """
-    if os.getenv("ENV_NAME") == "local":
+    if settings.env_name == "local":
         request.session["user"] = {"name": "local user"}
         return RedirectResponse(url="/admin")
     oauth = set_oauth()
@@ -1085,16 +1072,9 @@ async def cancel_job(request: Request) -> JSONResponse:
         dag_id = request_json["dag_id"]
         s3_prefix = request_json["s3_prefix"]
         partition = request_json.get("partition", "aind")
-        airflow_url = os.getenv("AIND_AIRFLOW_SERVICE_JOBS_URL", "").strip("/")
-        cancel_slurm_jobs_DAG_ID = os.getenv(
-            "AIND_AIRFLOW_SERVICE_CANCEL_JOBS_DAG_ID", "cancel_slurm_jobs"
-        )
-        async with AsyncClient(
-            auth=(
-                os.getenv("AIND_AIRFLOW_SERVICE_USER"),
-                os.getenv("AIND_AIRFLOW_SERVICE_PASSWORD"),
-            )
-        ) as async_client:
+        airflow_url = settings.aind_airflow_service_jobs_url.strip("/")
+        cancel_slurm_jobs_DAG_ID = settings.aind_airflow_service_cancel_jobs_dag_id
+        async with AsyncClient(auth=_airflow_auth()) as async_client:
             cancel_dag_url = f"{airflow_url}/{dag_id}/dagRuns/{dag_run_id}"
             cancel_dag_response = await async_client.patch(
                 url=cancel_dag_url, json={"state": "failed"}
@@ -1364,11 +1344,11 @@ router.add_api_route(
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Init cache and add to lifespan of app."""
-    app.state.get_job_status_list_semaphore = Semaphore(os.getenv("JOB_STATUS_LIST_SEMAPHORE", 2))
-    app.state.validate_airflow_semaphore = Semaphore(os.getenv("VALIDATE_AIRFLOW_SEMAPHORE", 2))
+    app.state.get_job_status_list_semaphore = Semaphore(settings.job_status_list_semaphore)
+    app.state.validate_airflow_semaphore = Semaphore(settings.validate_airflow_semaphore)
     # TODO: Add check
-    if os.getenv("REDIS_URL") is not None:  # pragma: no cover
-        redis = from_url(os.getenv("REDIS_URL"))
+    if settings.redis_url is not None:  # pragma: no cover
+        redis = from_url(settings.redis_url)
         FastAPICache.init(RedisBackend(redis), prefix="fastapi-cache")
     else:
         FastAPICache.init(InMemoryBackend(), prefix="fastapi-cache")
@@ -1424,4 +1404,4 @@ app.add_middleware(
     allow_methods=["GET"],
     allow_headers=["*"],
 )
-app.add_middleware(SessionMiddleware, secret_key=None)
+app.add_middleware(SessionMiddleware, secret_key=settings.app_secret_key.get_secret_value())

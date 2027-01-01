@@ -29,6 +29,14 @@ aind\_data\_transfer\_service\_server.server module
    :undoc-members:
    :show-inheritance:
 
+aind\_data\_transfer\_service\_server.settings module
+-----------------------------------------------------
+
+.. automodule:: aind_data_transfer_service_server.settings
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 Module contents
 ---------------
 
