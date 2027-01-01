@@ -142,9 +142,7 @@ async def job_params(request: Request) -> HTMLResponse:
             "modalities": JobParamInfo._MODALITIES_LIST,
             "modality_tasks": {
                 "v2": JobParamInfo._MODALITY_TASKS,
-                "v3": [
-                    k for k, v in TasksV3.model_fields.items() if v.annotation is FanOutTaskV3
-                ],
+                "v3": [k for k, v in TasksV3.model_fields.items() if v.annotation is FanOutTaskV3],
             },
             "steps": list(TasksV3.model_fields),
         }),
