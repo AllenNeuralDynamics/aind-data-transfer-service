@@ -106,20 +106,6 @@ def put_parameter_response() -> dict:
 
 
 @pytest.fixture()
-def get_secrets_response() -> dict:
-    """
-    Raw response.
-
-    Returns
-    -------
-    dict
-    """
-    with open(RESOURCES_DIR / "get_secrets_response.json") as f:
-        contents = json.load(f)
-    return contents
-
-
-@pytest.fixture()
 def example_configs_v2() -> UploadJobConfigsV2:
     """
     Raw model.

@@ -13,6 +13,7 @@ from authlib.integrations.starlette_client import OAuthError
 from botocore.exceptions import ClientError
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from requests import Response
 
 from aind_data_transfer_service_server import (
@@ -43,6 +44,7 @@ from aind_data_transfer_service_server.models.internal import (
 from aind_data_transfer_service_server.server import (
     get_job_types,
     get_project_names,
+    set_oauth,
 )
 
 TEST_DIRECTORY = Path(os.path.dirname(os.path.realpath(__file__)))
@@ -1084,7 +1086,7 @@ class TestServer:
         assert "Admin" in response.text
         assert "test_user" in response.text
 
-    @patch.dict(os.environ, {"ENV_NAME": "local"}, clear=True)
+    @patch("aind_data_transfer_service_server.server.settings.env_name", "local")
     async def test_admin_local(self, client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
         """Tests that the admin page renders when user is authenticated."""
         response = client.get("/admin")
@@ -1615,16 +1617,12 @@ class TestServer:
         mock_get_job_types.assert_called_once_with("v2")
         assert 1 == mock_get_project_names.call_count
 
-    @patch.dict(os.environ, {"ENV_NAME": "dev"}, clear=True)
-    @patch("boto3.client")
     @patch("aind_data_transfer_service_server.server.OAuth")
     async def test_login(
         self,
         mock_set_oauth: MagicMock,
-        mock_secrets_client: MagicMock,
         client: TestClient,
         caplog: pytest.LogCaptureFixture,
-        get_secrets_response: dict,
     ) -> None:
         """Tests the login function."""
         mock_set_oauth.return_value.azure.authorize_redirect = AsyncMock(
@@ -1635,10 +1633,28 @@ class TestServer:
                 status_code=200,
             )
         )
-        mock_secrets_client.return_value.get_secret_value.return_value = get_secrets_response
         response = client.get("/login")
         assert response.status_code == 200
         assert 0 == len(caplog.messages)
+
+    @patch("aind_data_transfer_service_server.server.settings.authority", "https://authority")
+    @patch(
+        "aind_data_transfer_service_server.server.settings.client_secret",
+        SecretStr("client_secret"),
+    )
+    @patch("aind_data_transfer_service_server.server.settings.client_id", "client_id")
+    @patch("aind_data_transfer_service_server.server.OAuth")
+    async def test_set_oauth(self, mock_oauth: MagicMock) -> None:
+        """Tests OAuth is registered with the SSO values from settings."""
+        oauth = set_oauth()
+        assert mock_oauth.return_value == oauth
+        oauth.register.assert_called_once_with(
+            name="azure",
+            client_id="client_id",
+            client_secret="client_secret",
+            server_metadata_url="https://authority",
+            client_kwargs={"scope": "openid email profile"},
+        )
 
     @patch("aind_data_transfer_service_server.server.RedirectResponse")
     @patch("fastapi.Request.session")
@@ -1661,21 +1677,17 @@ class TestServer:
         assert 0 == len(caplog.messages)
         assert response.status_code == 307
 
-    @patch("boto3.client")
     @patch("aind_data_transfer_service_server.server.OAuth")
     async def test_auth(
         self,
         mock_set_oauth: MagicMock,
-        mock_secrets_client: MagicMock,
         client: TestClient,
         caplog: pytest.LogCaptureFixture,
-        get_secrets_response: dict,
     ) -> None:
         """Tests the auth callback function."""
         mock_set_oauth.return_value.azure.authorize_access_token = AsyncMock(
             return_value={"userinfo": {"some_user": "info"}}
         )
-        mock_secrets_client.return_value.get_secret_value.return_value = get_secrets_response
         response = client.get("/auth")
         mock_oauth = mock_set_oauth.return_value
         mock_azure = mock_oauth.azure
@@ -1683,21 +1695,17 @@ class TestServer:
         assert response.status_code == 200
         assert 0 == len(caplog.messages)
 
-    @patch("boto3.client")
     @patch("aind_data_transfer_service_server.server.OAuth")
     async def test_auth_error(
         self,
         mock_set_oauth: MagicMock,
-        mock_secrets_client: MagicMock,
         client: TestClient,
         caplog: pytest.LogCaptureFixture,
-        get_secrets_response: dict,
     ) -> None:
         """Tests an error in the auth callback function."""
         mock_set_oauth.return_value.azure.authorize_access_token = AsyncMock(
             side_effect=OAuthError("Error Logging In")
         )
-        mock_secrets_client.return_value.get_secret_value.return_value = get_secrets_response
         response = client.get("/auth")
         expected_response = {
             "message": "Error Logging In",
@@ -1707,21 +1715,17 @@ class TestServer:
         assert response.status_code == 500
         assert response.json() == expected_response
 
-    @patch("boto3.client")
     @patch("aind_data_transfer_service_server.server.OAuth")
     async def test_auth_error_userinfo(
         self,
         mock_set_oauth: MagicMock,
-        mock_secrets_client: MagicMock,
         client: TestClient,
         caplog: pytest.LogCaptureFixture,
-        get_secrets_response: dict,
     ) -> None:
         """Tests the auth callback function when userinfo is not provided."""
         mock_set_oauth.return_value.azure.authorize_access_token = AsyncMock(
             return_value={"invalid": {"some_user": "info"}}
         )
-        mock_secrets_client.return_value.get_secret_value.return_value = get_secrets_response
         response = client.get("/auth")
         expected_response = {
             "message": "Error Logging In",

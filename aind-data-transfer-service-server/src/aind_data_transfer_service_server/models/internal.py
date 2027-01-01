@@ -1,7 +1,6 @@
 """Module for internal data models used in application."""
 
 import ast
-import os
 from datetime import datetime, timedelta, timezone
 from typing import ClassVar, List, Optional, Union
 
@@ -335,42 +334,45 @@ class JobParamInfo(BaseModel):
         )
 
     @staticmethod
-    def get_parameter_prefix(version: Optional[str] = None) -> str:
+    def get_parameter_prefix(prefix: str, version: Optional[str] = None) -> str:
         """
         Get the prefix for job_type parameters.
 
         Parameters
         ----------
+        prefix : str
+          Parameter Store prefix for job type parameters.
         version : Optional[str]
 
         Returns
         -------
         str
         """
-        prefix = os.getenv("AIND_AIRFLOW_PARAM_PREFIX")
         if version is None or version == "v1":
             return prefix
         return f"{prefix}/{version}"
 
     @staticmethod
-    def get_parameter_regex(version: Optional[str] = None) -> str:
+    def get_parameter_regex(prefix: str, version: Optional[str] = None) -> str:
         """
         Create the regex pattern to match the parameter name.
 
         Parameters
         ----------
+        prefix : str
+          Parameter Store prefix for job type parameters.
         version : Optional[str]
 
         Returns
         -------
         str
         """
-        prefix = os.getenv("AIND_AIRFLOW_PARAM_PREFIX")
         regex = "(?P<job_type>[^/]+)/tasks/(?P<task_id>[^/]+)(?:/(?P<modality>[^/]+))?"
         return f"{prefix}/{version}/{regex}"
 
     @staticmethod
     def get_parameter_name(
+        prefix: str,
         job_type: str,
         task_id: str,
         modality: Optional[str],
@@ -381,6 +383,8 @@ class JobParamInfo(BaseModel):
 
         Parameters
         ----------
+        prefix : str
+          Parameter Store prefix for job type parameters.
         job_type : str
         task_id : str
         modality : Optional[str]
@@ -390,7 +394,7 @@ class JobParamInfo(BaseModel):
         -------
         str
         """
-        prefix = JobParamInfo.get_parameter_prefix(version)
+        prefix = JobParamInfo.get_parameter_prefix(prefix, version)
         if modality:
             return f"{prefix}/{job_type}/tasks/{task_id}/{modality}"
         return f"{prefix}/{job_type}/tasks/{task_id}"

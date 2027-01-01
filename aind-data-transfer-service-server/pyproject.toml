@@ -40,7 +40,8 @@ server = [
     "wtforms",
     "requests",
     "openpyxl",
-    "authlib"
+    "authlib",
+    "aind-settings-utils>=0.1.1"
 ]
 
 [dependency-groups]
@@ -76,7 +77,9 @@ env = [
     "AIND_AIRFLOW_SERVICE_USER=airflow_user",
     "AIND_AIRFLOW_SERVICE_PASSWORD=airflow_password",
     "AIND_AIRFLOW_PARAM_PREFIX=/param_prefix",
-    "AIND_SSO_SECRET_NAME=/secret/name",
+    "AIND_AIRFLOW_SERVICE_URL=airflow_url",
+    "AIND_METADATA_SERVICE_PROJECT_NAMES_URL=project_names_url",
+    "APP_SECRET_KEY=test_secret_key",
 ]
 testpaths = ["tests"]
 
