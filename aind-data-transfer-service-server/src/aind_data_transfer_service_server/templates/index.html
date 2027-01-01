@@ -75,11 +75,6 @@
         </fieldset>
         </div><br><br>
     <form id="file_form" method="post" enctype="multipart/form-data">
-        <label for="transfer_version" title="Version of the jobs in the file. Download the matching template from the Job Submit Template links.">Transfer version:</label>
-        <select id="transfer_version" name="transfer_version" onchange="resetJobs()">
-            <option value="v2" selected>v2</option>
-            <option value="v3">v3</option>
-        </select><br><br>
         <label for="file">Please select a .csv or .xlsx file:</label>
         <input type="file" id="file" name="file" accept=".csv,.xlsx" onchange="validateJobs(this)" onclick="this.value=null"><br><br>
     </form>
@@ -148,14 +143,6 @@
                 tr.append(tdModal);
             }
             table.appendChild(tr);
-        };
-        resetJobs = function() {
-            document.getElementById("file").value = null;
-            jobs = [];
-            jobsVersion = null;
-            parsing_errors = [];
-            setMessage("");
-            $("#response").html("");
         };
         renderJobsV2 = function(table, tr, td) {
             addTableRow(
