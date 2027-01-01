@@ -1,0 +1,3112 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "aind-data-transfer-service",
+    "summary": "Handles compress and upload requests.",
+    "description": "Handles compress and upload requests.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    },
+    "version": "2.3.0"
+  },
+  "paths": {
+    "/api/v1/get_job_status_list": {
+      "get": {
+        "summary": "Get Job Status List",
+        "description": "Get status of jobs using input query params.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "get_job_status_list",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobStatusListResponse"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page_limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page_offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "states",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Python list literal, for example ['running', 'queued']"
+          },
+          {
+            "name": "execution_date_gte",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "execution_date_lte",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/get_tasks_list": {
+      "get": {
+        "summary": "Get Tasks List",
+        "description": "Get list of task instances given dag id and job id.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "get_tasks_list",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobTasksListResponse"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "dag_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dag_run_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/get_task_logs": {
+      "get": {
+        "summary": "Get Task Logs",
+        "description": "Get task logs given dag id, job id, task id, and task try number.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "get_task_logs",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskLogsResponse"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "dag_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dag_run_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "task_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "try_number",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "map_index",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "full_content",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v2/validate_csv": {
+      "post": {
+        "summary": "Validate Csv",
+        "description": "Validate a csv or xlsx file. Return parsed contents as json.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "validate_csv",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "type": "object",
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidateCsvResponse"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Invalid file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidateCsvResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/validate_json": {
+      "post": {
+        "summary": "Validate Json V2",
+        "description": "Validate raw json against data transfer models.\n\nReturns validated json or errors if request is invalid.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "validate_json",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitJobRequestV2"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidateJsonResponse"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/submit_jobs": {
+      "post": {
+        "summary": "Submit Jobs V2",
+        "description": "Post SubmitJobRequestV2 raw json to Airflow to process.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "submit_jobs",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitJobRequestV2"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitJobsResponse"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/cancel_job": {
+      "post": {
+        "summary": "Cancel Job",
+        "description": "Cancel a running job.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "cancel_job",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelJobRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelJobResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/job_upload_template": {
+      "get": {
+        "summary": "Download Job Template",
+        "description": "Get job template as xlsx filestream for download.\n\nReturns\n-------\nResponse",
+        "operationId": "get_job_upload_template",
+        "responses": {
+          "200": {
+            "description": "The job template as an xlsx file",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v3/validate_json": {
+      "post": {
+        "summary": "Validate Json V3",
+        "description": "Validate a v3 job request.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "validate_json_v3",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitJobRequestV3"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidateJsonResponse"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v3/submit_jobs": {
+      "post": {
+        "summary": "Submit Jobs V3",
+        "description": "Send a v3 job request to Airflow.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "submit_jobs_v3",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitJobRequestV3"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitJobsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "v3 submissions are turned off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/parameters": {
+      "get": {
+        "summary": "List Parameters V2",
+        "description": "List v2 job type parameters.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "list_parameters",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/parameters/job_types/{job_type}/tasks/{task_id}": {
+      "get": {
+        "summary": "Get Parameter V2",
+        "description": "Get v2 parameter from AWS param store based on job_type and task_id.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "get_parameter",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "job_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v2/parameters/job_types/{job_type}/tasks/{task_id}/{modality}": {
+      "get": {
+        "summary": "Get Parameter V2",
+        "description": "Get v2 parameter from AWS param store based on job_type and task_id.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "get_modality_parameter",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "job_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "modality",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/{version}/parameters/job_types/{job_type}/tasks/{task_id}": {
+      "put": {
+        "summary": "Put Parameter",
+        "description": "Set parameter in AWS param store based on job_type and task_id.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "put_parameter",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "User not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "job_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/{version}/parameters/job_types/{job_type}/tasks/{task_id}/{modality}": {
+      "put": {
+        "summary": "Put Parameter",
+        "description": "Set parameter in AWS param store based on job_type and task_id.\n\nReturns\n-------\nJSONResponse",
+        "operationId": "put_modality_parameter",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "User not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "job_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "modality",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CancelJobResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "data"
+        ],
+        "title": "CancelJobResponse",
+        "description": "Response from canceling a job."
+      },
+      "ErrorResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "data"
+        ],
+        "title": "ErrorResponse",
+        "description": "Response returned when a request fails."
+      },
+      "JobParamInfo": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "last_modified": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Modified"
+          },
+          "job_type": {
+            "type": "string",
+            "pattern": "^[^\\s/]+$",
+            "title": "Job Type"
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^[^\\s/]+$",
+            "title": "Task Id"
+          },
+          "modality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modality"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^v[23]$",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "last_modified",
+          "job_type",
+          "task_id",
+          "modality",
+          "version"
+        ],
+        "title": "JobParamInfo",
+        "description": "Model for job parameter info from AWS Parameter Store."
+      },
+      "JobStatus": {
+        "properties": {
+          "dag_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dag Id"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "job_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job State"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "job_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Type"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "submit_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submit Time"
+          }
+        },
+        "type": "object",
+        "title": "JobStatus",
+        "description": "Model for what we want to render to the user."
+      },
+      "JobStatusListData": {
+        "properties": {
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          },
+          "total_entries": {
+            "type": "integer",
+            "title": "Total Entries"
+          },
+          "job_status_list": {
+            "items": {
+              "$ref": "#/components/schemas/JobStatus"
+            },
+            "type": "array",
+            "title": "Job Status List"
+          }
+        },
+        "type": "object",
+        "required": [
+          "params",
+          "total_entries",
+          "job_status_list"
+        ],
+        "title": "JobStatusListData",
+        "description": "Jobs matching the query parameters."
+      },
+      "JobStatusListResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "$ref": "#/components/schemas/JobStatusListData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "data"
+        ],
+        "title": "JobStatusListResponse",
+        "description": "Response from listing job statuses."
+      },
+      "JobTasks": {
+        "properties": {
+          "dag_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dag Id"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
+          "try_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Try Number"
+          },
+          "task_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task State"
+          },
+          "priority_weight": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Weight"
+          },
+          "map_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Map Index"
+          },
+          "submit_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submit Time"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          }
+        },
+        "type": "object",
+        "title": "JobTasks",
+        "description": "Model for what is rendered to the user for each task."
+      },
+      "JobTasksListData": {
+        "properties": {
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          },
+          "total_entries": {
+            "type": "integer",
+            "title": "Total Entries"
+          },
+          "job_tasks_list": {
+            "items": {
+              "$ref": "#/components/schemas/JobTasks"
+            },
+            "type": "array",
+            "title": "Job Tasks List"
+          }
+        },
+        "type": "object",
+        "required": [
+          "params",
+          "total_entries",
+          "job_tasks_list"
+        ],
+        "title": "JobTasksListData",
+        "description": "Tasks of a job."
+      },
+      "JobTasksListResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "$ref": "#/components/schemas/JobTasksListData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "data"
+        ],
+        "title": "JobTasksListResponse",
+        "description": "Response from listing the tasks of a job."
+      },
+      "ParameterListResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/JobParamInfo"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "data"
+        ],
+        "title": "ParameterListResponse",
+        "description": "Response from listing job type parameters."
+      },
+      "ParameterResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Data",
+            "description": "The parameter value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "data"
+        ],
+        "title": "ParameterResponse",
+        "description": "Response with a job type parameter value."
+      },
+      "SubmitJobsData": {
+        "properties": {
+          "responses": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Responses"
+          },
+          "errors": {
+            "items": {},
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "responses",
+          "errors"
+        ],
+        "title": "SubmitJobsData",
+        "description": "Responses from Airflow."
+      },
+      "SubmitJobsResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SubmitJobsData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "data"
+        ],
+        "title": "SubmitJobsResponse",
+        "description": "Response from submitting a job request."
+      },
+      "TaskLogsData": {
+        "properties": {
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          },
+          "logs": {
+            "type": "string",
+            "title": "Logs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "params",
+          "logs"
+        ],
+        "title": "TaskLogsData",
+        "description": "Logs of a task."
+      },
+      "TaskLogsResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TaskLogsData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "data"
+        ],
+        "title": "TaskLogsResponse",
+        "description": "Response from getting the logs of a task."
+      },
+      "ValidateCsvData": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Jobs"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobs",
+          "errors"
+        ],
+        "title": "ValidateCsvData",
+        "description": "Jobs parsed from a csv or xlsx file, and any errors."
+      },
+      "ValidateCsvResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ValidateCsvData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "data"
+        ],
+        "title": "ValidateCsvResponse",
+        "description": "Response from validating a csv or xlsx file."
+      },
+      "ValidateJsonData": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "model_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Model Json"
+          },
+          "validated_model_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Validated Model Json"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "model_json",
+          "validated_model_json"
+        ],
+        "title": "ValidateJsonData",
+        "description": "Submitted and validated job request."
+      },
+      "ValidateJsonResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ValidateJsonData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "data"
+        ],
+        "title": "ValidateJsonResponse",
+        "description": "Response from validating a job request."
+      },
+      "Task": {
+        "description": "Configuration for a task run during a data transfer upload job.",
+        "properties": {
+          "skip_task": {
+            "default": false,
+            "description": "Skip running this task. If true, only task_id and skip_step are required.",
+            "title": "Skip Step",
+            "type": "boolean"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Name of docker image to run",
+            "title": "Image"
+          },
+          "image_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Version of docker image to run",
+            "title": "Image Version"
+          },
+          "image_resources": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Slurm environment. Must be json serializable.",
+            "title": "Image Resources"
+          },
+          "job_settings": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Settings for the job.",
+            "title": "Job Settings"
+          },
+          "command_script": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "\n            Command script to run. A few strings may be replaced:\n            %JOB_SETTINGS: This will be replaced with json.dumps(job_settings)\n            %OUTPUT_LOCATION: Output location such as a local directory\n            %S3_LOCATION: Location of S3 where to upload data to\n            %INPUT_SOURCE: If a job requires a dynamic input source,\n             then this may be replaced.\n            %IMAGE: The containerized image.\n            %IMAGE_VERSION: The image version.\n            %ENV_FILE: An environment file location, such as aws configs.\n            ",
+            "title": "Command Script"
+          }
+        },
+        "title": "Task",
+        "type": "object"
+      },
+      "UploadJobConfigsV2": {
+        "description": "Configuration for a data transfer upload job.",
+        "properties": {
+          "job_type": {
+            "description": "Job type for the upload job. Tasks will be run based on the job_type unless otherwise specified in task_overrides.",
+            "title": "Job Type",
+            "type": "string"
+          },
+          "user_email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Email address to receive job status notifications. If not set, will use email from SubmitJobRequestV2.",
+            "title": "User Email"
+          },
+          "email_notification_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "begin",
+                    "end",
+                    "fail",
+                    "retry",
+                    "all"
+                  ],
+                  "type": "string"
+                },
+                "type": "array",
+                "uniqueItems": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Types of job statuses to receive email notifications about",
+            "title": "Email Notification Types"
+          },
+          "s3_bucket": {
+            "default": "default",
+            "description": "Bucket where data will be uploaded. If not provided, will upload to default bucket.",
+            "enum": [
+              "private",
+              "open",
+              "default"
+            ],
+            "title": "S3 Bucket",
+            "type": "string"
+          },
+          "project_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Name of project",
+            "title": "Project Name"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "Behavior platform": "#/components/schemas/_BehaviorPlatform",
+                    "Confocal microscopy platform": "#/components/schemas/_ConfocalPlatform",
+                    "Electrophysiology platform": "#/components/schemas/_EcephysPlatform",
+                    "ExaSPIM platform": "#/components/schemas/_ExaspimPlatform",
+                    "Frame-projected independent-fiber photometry platform": "#/components/schemas/_FipPlatform",
+                    "Hybridization chain reaction platform": "#/components/schemas/_HcrPlatform",
+                    "Hyperspectral fiber photometry platform": "#/components/schemas/_HsfpPlatform",
+                    "Intrinsic signal imaging platform": "#/components/schemas/_IsiPlatform",
+                    "MERFISH platform": "#/components/schemas/_MerfishPlatform",
+                    "Magnetic resonance imaging platform": "#/components/schemas/_MriPlatform",
+                    "MesoSPIM platform": "#/components/schemas/_MesospimPlatform",
+                    "Motor observatory platform": "#/components/schemas/_Motor_ObservatoryPlatform",
+                    "Multiplane optical physiology platform": "#/components/schemas/_Multiplane_OphysPlatform",
+                    "SLAP2 platform": "#/components/schemas/_Slap2Platform",
+                    "Single-plane optical physiology platform": "#/components/schemas/_Single_Plane_OphysPlatform",
+                    "SmartSPIM platform": "#/components/schemas/_SmartspimPlatform"
+                  },
+                  "propertyName": "name"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/_BehaviorPlatform"
+                  },
+                  {
+                    "$ref": "#/components/schemas/_ConfocalPlatform"
+                  },
+                  {
+                    "$ref": "#/components/schemas/_EcephysPlatform"
+                  },
+                  {
+                    "$ref": "#/components/schemas/_ExaspimPlatform"
+                  },
+                  {
+                    "$ref": "#/components/schemas/_FipPlatform"
+                  },
+                  {
+                    "$ref": "#/components/schemas/_HcrPlatform"
+                  },
+                  {
+                    "$ref": "#/components/schemas/_HsfpPlatform"
+                  },
+                  {
+                    "$ref": "#/components/schemas/_IsiPlatform"
+                  },
+                  {
+                    "$ref": "#/components/schemas/_MerfishPlatform"
+                  },
+                  {
+                    "$ref": "#/components/schemas/_MriPlatform"
+                  },
+                  {
+                    "$ref": "#/components/schemas/_MesospimPlatform"
+                  },
+                  {
+                    "$ref": "#/components/schemas/_Motor_ObservatoryPlatform"
+                  },
+                  {
+                    "$ref": "#/components/schemas/_Multiplane_OphysPlatform"
+                  },
+                  {
+                    "$ref": "#/components/schemas/_Slap2Platform"
+                  },
+                  {
+                    "$ref": "#/components/schemas/_Single_Plane_OphysPlatform"
+                  },
+                  {
+                    "$ref": "#/components/schemas/_SmartspimPlatform"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Legacy field required for aind-data-schema v1. Will be removed in future versions.",
+            "title": "Platform"
+          },
+          "modalities": {
+            "description": "Data collection modalities",
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "BARseq": "#/components/schemas/_Barseq",
+                  "EM": "#/components/schemas/_Em",
+                  "EMG": "#/components/schemas/_Emg",
+                  "ISI": "#/components/schemas/_Isi",
+                  "MAPseq": "#/components/schemas/_Mapseq",
+                  "MRI": "#/components/schemas/_Mri",
+                  "SPIM": "#/components/schemas/_Spim",
+                  "STPT": "#/components/schemas/_Stpt",
+                  "behavior": "#/components/schemas/_Behavior",
+                  "behavior-videos": "#/components/schemas/_Behavior_Videos",
+                  "brightfield": "#/components/schemas/_Brightfield",
+                  "confocal": "#/components/schemas/_Confocal",
+                  "ecephys": "#/components/schemas/_Ecephys",
+                  "fMOST": "#/components/schemas/_Fmost",
+                  "fib": "#/components/schemas/_Fib",
+                  "icephys": "#/components/schemas/_Icephys",
+                  "merfish": "#/components/schemas/_Merfish",
+                  "one-photon": "#/components/schemas/_One_Photon",
+                  "pophys": "#/components/schemas/_Pophys",
+                  "scRNAseq": "#/components/schemas/_Scrnaseq",
+                  "slap2": "#/components/schemas/_Slap2"
+                },
+                "propertyName": "abbreviation"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/_Barseq"
+                },
+                {
+                  "$ref": "#/components/schemas/_Behavior"
+                },
+                {
+                  "$ref": "#/components/schemas/_Behavior_Videos"
+                },
+                {
+                  "$ref": "#/components/schemas/_Brightfield"
+                },
+                {
+                  "$ref": "#/components/schemas/_Confocal"
+                },
+                {
+                  "$ref": "#/components/schemas/_Emg"
+                },
+                {
+                  "$ref": "#/components/schemas/_Em"
+                },
+                {
+                  "$ref": "#/components/schemas/_Ecephys"
+                },
+                {
+                  "$ref": "#/components/schemas/_Fib"
+                },
+                {
+                  "$ref": "#/components/schemas/_Fmost"
+                },
+                {
+                  "$ref": "#/components/schemas/_Icephys"
+                },
+                {
+                  "$ref": "#/components/schemas/_Isi"
+                },
+                {
+                  "$ref": "#/components/schemas/_Mri"
+                },
+                {
+                  "$ref": "#/components/schemas/_Mapseq"
+                },
+                {
+                  "$ref": "#/components/schemas/_Merfish"
+                },
+                {
+                  "$ref": "#/components/schemas/_One_Photon"
+                },
+                {
+                  "$ref": "#/components/schemas/_Pophys"
+                },
+                {
+                  "$ref": "#/components/schemas/_Slap2"
+                },
+                {
+                  "$ref": "#/components/schemas/_Spim"
+                },
+                {
+                  "$ref": "#/components/schemas/_Stpt"
+                },
+                {
+                  "$ref": "#/components/schemas/_Scrnaseq"
+                }
+              ]
+            },
+            "minItems": 1,
+            "title": "Modalities",
+            "type": "array"
+          },
+          "subject_id": {
+            "description": "Subject ID",
+            "title": "Subject ID",
+            "type": "string"
+          },
+          "acq_datetime": {
+            "description": "Datetime data was acquired",
+            "format": "date-time",
+            "title": "Acquisition Datetime",
+            "type": "string"
+          },
+          "tasks": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Task"
+                },
+                {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/Task"
+                  },
+                  "type": "object"
+                }
+              ]
+            },
+            "description": "Dictionary of tasks to run with custom settings. The key must be the task_id and the value must be the task or list of tasks.",
+            "title": "Tasks",
+            "type": "object"
+          }
+        },
+        "required": [
+          "job_type",
+          "modalities",
+          "subject_id",
+          "acq_datetime",
+          "tasks"
+        ],
+        "title": "UploadJobConfigsV2",
+        "type": "object"
+      },
+      "_Barseq": {
+        "additionalProperties": false,
+        "description": "Model BARseq",
+        "properties": {
+          "name": {
+            "const": "Barcoded anatomy resolved by sequencing",
+            "default": "Barcoded anatomy resolved by sequencing",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "BARseq",
+            "default": "BARseq",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Barseq",
+        "type": "object"
+      },
+      "_Behavior": {
+        "additionalProperties": false,
+        "description": "Model behavior",
+        "properties": {
+          "name": {
+            "const": "Behavior",
+            "default": "Behavior",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "behavior",
+            "default": "behavior",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Behavior",
+        "type": "object"
+      },
+      "_BehaviorPlatform": {
+        "description": "Model behavior.",
+        "properties": {
+          "name": {
+            "const": "Behavior platform",
+            "default": "Behavior platform",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "behavior",
+            "default": "behavior",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_BehaviorPlatform",
+        "type": "object"
+      },
+      "_Behavior_Videos": {
+        "additionalProperties": false,
+        "description": "Model behavior-videos",
+        "properties": {
+          "name": {
+            "const": "Behavior videos",
+            "default": "Behavior videos",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "behavior-videos",
+            "default": "behavior-videos",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Behavior_Videos",
+        "type": "object"
+      },
+      "_Brightfield": {
+        "additionalProperties": false,
+        "description": "Model brightfield",
+        "properties": {
+          "name": {
+            "const": "Brightfield microscopy",
+            "default": "Brightfield microscopy",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "brightfield",
+            "default": "brightfield",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Brightfield",
+        "type": "object"
+      },
+      "_Confocal": {
+        "additionalProperties": false,
+        "description": "Model confocal",
+        "properties": {
+          "name": {
+            "const": "Confocal microscopy",
+            "default": "Confocal microscopy",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "confocal",
+            "default": "confocal",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Confocal",
+        "type": "object"
+      },
+      "_ConfocalPlatform": {
+        "description": "Model confocal.",
+        "properties": {
+          "name": {
+            "const": "Confocal microscopy platform",
+            "default": "Confocal microscopy platform",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "confocal",
+            "default": "confocal",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_ConfocalPlatform",
+        "type": "object"
+      },
+      "_Ecephys": {
+        "additionalProperties": false,
+        "description": "Model ecephys",
+        "properties": {
+          "name": {
+            "const": "Extracellular electrophysiology",
+            "default": "Extracellular electrophysiology",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "ecephys",
+            "default": "ecephys",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Ecephys",
+        "type": "object"
+      },
+      "_EcephysPlatform": {
+        "description": "Model ecephys.",
+        "properties": {
+          "name": {
+            "const": "Electrophysiology platform",
+            "default": "Electrophysiology platform",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "ecephys",
+            "default": "ecephys",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_EcephysPlatform",
+        "type": "object"
+      },
+      "_Em": {
+        "additionalProperties": false,
+        "description": "Model EM",
+        "properties": {
+          "name": {
+            "const": "Electron microscopy",
+            "default": "Electron microscopy",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "EM",
+            "default": "EM",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Em",
+        "type": "object"
+      },
+      "_Emg": {
+        "additionalProperties": false,
+        "description": "Model EMG",
+        "properties": {
+          "name": {
+            "const": "Electromyography",
+            "default": "Electromyography",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "EMG",
+            "default": "EMG",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Emg",
+        "type": "object"
+      },
+      "_ExaspimPlatform": {
+        "description": "Model exaSPIM.",
+        "properties": {
+          "name": {
+            "const": "ExaSPIM platform",
+            "default": "ExaSPIM platform",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "exaSPIM",
+            "default": "exaSPIM",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_ExaspimPlatform",
+        "type": "object"
+      },
+      "_Fib": {
+        "additionalProperties": false,
+        "description": "Model fib",
+        "properties": {
+          "name": {
+            "const": "Fiber photometry",
+            "default": "Fiber photometry",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "fib",
+            "default": "fib",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Fib",
+        "type": "object"
+      },
+      "_FipPlatform": {
+        "description": "Model FIP.",
+        "properties": {
+          "name": {
+            "const": "Frame-projected independent-fiber photometry platform",
+            "default": "Frame-projected independent-fiber photometry platform",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "FIP",
+            "default": "FIP",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_FipPlatform",
+        "type": "object"
+      },
+      "_Fmost": {
+        "additionalProperties": false,
+        "description": "Model fMOST",
+        "properties": {
+          "name": {
+            "const": "Fluorescence micro-optical sectioning tomography",
+            "default": "Fluorescence micro-optical sectioning tomography",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "fMOST",
+            "default": "fMOST",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Fmost",
+        "type": "object"
+      },
+      "_HcrPlatform": {
+        "description": "Model HCR.",
+        "properties": {
+          "name": {
+            "const": "Hybridization chain reaction platform",
+            "default": "Hybridization chain reaction platform",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "HCR",
+            "default": "HCR",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_HcrPlatform",
+        "type": "object"
+      },
+      "_HsfpPlatform": {
+        "description": "Model HSFP.",
+        "properties": {
+          "name": {
+            "const": "Hyperspectral fiber photometry platform",
+            "default": "Hyperspectral fiber photometry platform",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "HSFP",
+            "default": "HSFP",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_HsfpPlatform",
+        "type": "object"
+      },
+      "_Icephys": {
+        "additionalProperties": false,
+        "description": "Model icephys",
+        "properties": {
+          "name": {
+            "const": "Intracellular electrophysiology",
+            "default": "Intracellular electrophysiology",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "icephys",
+            "default": "icephys",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Icephys",
+        "type": "object"
+      },
+      "_Isi": {
+        "additionalProperties": false,
+        "description": "Model ISI",
+        "properties": {
+          "name": {
+            "const": "Intrinsic signal imaging",
+            "default": "Intrinsic signal imaging",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "ISI",
+            "default": "ISI",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Isi",
+        "type": "object"
+      },
+      "_IsiPlatform": {
+        "description": "Model ISI.",
+        "properties": {
+          "name": {
+            "const": "Intrinsic signal imaging platform",
+            "default": "Intrinsic signal imaging platform",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "ISI",
+            "default": "ISI",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_IsiPlatform",
+        "type": "object"
+      },
+      "_Mapseq": {
+        "additionalProperties": false,
+        "description": "Model MAPseq",
+        "properties": {
+          "name": {
+            "const": "Multiplexed analysis of projections by sequencing",
+            "default": "Multiplexed analysis of projections by sequencing",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "MAPseq",
+            "default": "MAPseq",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Mapseq",
+        "type": "object"
+      },
+      "_Merfish": {
+        "additionalProperties": false,
+        "description": "Model merfish",
+        "properties": {
+          "name": {
+            "const": "Multiplexed error-robust fluorescence in situ hybridization",
+            "default": "Multiplexed error-robust fluorescence in situ hybridization",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "merfish",
+            "default": "merfish",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Merfish",
+        "type": "object"
+      },
+      "_MerfishPlatform": {
+        "description": "Model MERFISH.",
+        "properties": {
+          "name": {
+            "const": "MERFISH platform",
+            "default": "MERFISH platform",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "MERFISH",
+            "default": "MERFISH",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_MerfishPlatform",
+        "type": "object"
+      },
+      "_MesospimPlatform": {
+        "description": "Model mesoSPIM.",
+        "properties": {
+          "name": {
+            "const": "MesoSPIM platform",
+            "default": "MesoSPIM platform",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "mesoSPIM",
+            "default": "mesoSPIM",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_MesospimPlatform",
+        "type": "object"
+      },
+      "_Motor_ObservatoryPlatform": {
+        "description": "Model motor-observatory.",
+        "properties": {
+          "name": {
+            "const": "Motor observatory platform",
+            "default": "Motor observatory platform",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "motor-observatory",
+            "default": "motor-observatory",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Motor_ObservatoryPlatform",
+        "type": "object"
+      },
+      "_Mri": {
+        "additionalProperties": false,
+        "description": "Model MRI",
+        "properties": {
+          "name": {
+            "const": "Magnetic resonance imaging",
+            "default": "Magnetic resonance imaging",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "MRI",
+            "default": "MRI",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Mri",
+        "type": "object"
+      },
+      "_MriPlatform": {
+        "description": "Model MRI.",
+        "properties": {
+          "name": {
+            "const": "Magnetic resonance imaging platform",
+            "default": "Magnetic resonance imaging platform",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "MRI",
+            "default": "MRI",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_MriPlatform",
+        "type": "object"
+      },
+      "_Multiplane_OphysPlatform": {
+        "description": "Model multiplane-ophys.",
+        "properties": {
+          "name": {
+            "const": "Multiplane optical physiology platform",
+            "default": "Multiplane optical physiology platform",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "multiplane-ophys",
+            "default": "multiplane-ophys",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Multiplane_OphysPlatform",
+        "type": "object"
+      },
+      "_One_Photon": {
+        "additionalProperties": false,
+        "description": "Model one-photon",
+        "properties": {
+          "name": {
+            "const": "One-photon imaging",
+            "default": "One-photon imaging",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "one-photon",
+            "default": "one-photon",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_One_Photon",
+        "type": "object"
+      },
+      "_Pophys": {
+        "additionalProperties": false,
+        "description": "Model pophys",
+        "properties": {
+          "name": {
+            "const": "Planar optical physiology",
+            "default": "Planar optical physiology",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "pophys",
+            "default": "pophys",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Pophys",
+        "type": "object"
+      },
+      "_Scrnaseq": {
+        "additionalProperties": false,
+        "description": "Model scRNAseq",
+        "properties": {
+          "name": {
+            "const": "Single cell RNA sequencing",
+            "default": "Single cell RNA sequencing",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "scRNAseq",
+            "default": "scRNAseq",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Scrnaseq",
+        "type": "object"
+      },
+      "_Single_Plane_OphysPlatform": {
+        "description": "Model single-plane-ophys.",
+        "properties": {
+          "name": {
+            "const": "Single-plane optical physiology platform",
+            "default": "Single-plane optical physiology platform",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "single-plane-ophys",
+            "default": "single-plane-ophys",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Single_Plane_OphysPlatform",
+        "type": "object"
+      },
+      "_Slap2": {
+        "additionalProperties": false,
+        "description": "Model slap2",
+        "properties": {
+          "name": {
+            "const": "Random access projection microscopy",
+            "default": "Random access projection microscopy",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "slap2",
+            "default": "slap2",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Slap2",
+        "type": "object"
+      },
+      "_Slap2Platform": {
+        "description": "Model SLAP2.",
+        "properties": {
+          "name": {
+            "const": "SLAP2 platform",
+            "default": "SLAP2 platform",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "SLAP2",
+            "default": "SLAP2",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Slap2Platform",
+        "type": "object"
+      },
+      "_SmartspimPlatform": {
+        "description": "Model SmartSPIM.",
+        "properties": {
+          "name": {
+            "const": "SmartSPIM platform",
+            "default": "SmartSPIM platform",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "SmartSPIM",
+            "default": "SmartSPIM",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_SmartspimPlatform",
+        "type": "object"
+      },
+      "_Spim": {
+        "additionalProperties": false,
+        "description": "Model SPIM",
+        "properties": {
+          "name": {
+            "const": "Selective plane illumination microscopy",
+            "default": "Selective plane illumination microscopy",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "SPIM",
+            "default": "SPIM",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Spim",
+        "type": "object"
+      },
+      "_Stpt": {
+        "additionalProperties": false,
+        "description": "Model STPT",
+        "properties": {
+          "name": {
+            "const": "Serial two-photon tomogrophy",
+            "default": "Serial two-photon tomogrophy",
+            "title": "Name",
+            "type": "string"
+          },
+          "abbreviation": {
+            "const": "STPT",
+            "default": "STPT",
+            "title": "Abbreviation",
+            "type": "string"
+          }
+        },
+        "title": "_Stpt",
+        "type": "object"
+      },
+      "SubmitJobRequestV2": {
+        "description": "Main request that will be sent to the backend.\n\nBundles jobs into a list and allows a user to add an email address to\nreceive notifications.",
+        "properties": {
+          "dag_id": {
+            "const": "transform_and_upload_v2",
+            "default": "transform_and_upload_v2",
+            "title": "Dag Id",
+            "type": "string"
+          },
+          "user_email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Email address to use if not set in individual job configs",
+            "title": "User Email"
+          },
+          "email_notification_types": {
+            "default": [
+              "fail"
+            ],
+            "description": "Types of job statuses to receive email notifications about",
+            "items": {
+              "enum": [
+                "begin",
+                "end",
+                "fail",
+                "retry",
+                "all"
+              ],
+              "type": "string"
+            },
+            "title": "Email Notification Types",
+            "type": "array",
+            "uniqueItems": true
+          },
+          "upload_jobs": {
+            "description": "List of upload jobs to process. Max of 50 at a time.",
+            "items": {
+              "$ref": "#/components/schemas/UploadJobConfigsV2"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Upload Jobs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "upload_jobs"
+        ],
+        "title": "SubmitJobRequestV2",
+        "type": "object"
+      },
+      "FanOutTaskV3": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/TaskV3"
+        },
+        "description": "Settings for a step that runs once for each modality.\n\nSettings for a modality go under its abbreviation, for example\n{\"modalities\": [\"ecephys\"], \"ecephys\": {\"step_preset\": \"...\"}}.",
+        "properties": {
+          "skip_task": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Skip this step for every modality.",
+            "title": "Skip Task"
+          },
+          "modalities": {
+            "description": "Modality abbreviations to run this step for.",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Modalities",
+            "type": "array"
+          }
+        },
+        "required": [
+          "modalities"
+        ],
+        "title": "FanOutTaskV3",
+        "type": "object"
+      },
+      "TaskV3": {
+        "additionalProperties": false,
+        "description": "Settings for one step of a v3 job. Unset fields come from the presets.",
+        "properties": {
+          "skip_task": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Skip running this step.",
+            "title": "Skip Task"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Name of docker image to run",
+            "title": "Image"
+          },
+          "image_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Version of docker image to run",
+            "title": "Image Version"
+          },
+          "image_resources": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Slurm environment. Must be json serializable.",
+            "title": "Image Resources"
+          },
+          "job_settings": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Settings for the job.",
+            "title": "Job Settings"
+          },
+          "command_script": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "\n            Command script to run. A few strings may be replaced:\n            %JOB_SETTINGS: This will be replaced with json.dumps(job_settings)\n            %OUTPUT_LOCATION: Output location such as a local directory\n            %S3_LOCATION: Location of S3 where to upload data to\n            %INPUT_SOURCE: If a job requires a dynamic input source,\n             then this may be replaced.\n            %IMAGE: The containerized image.\n            %IMAGE_VERSION: The image version.\n            %ENV_FILE: An environment file location, such as aws configs.\n            ",
+            "title": "Command Script"
+          },
+          "step_preset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Step preset to use as the base settings for this step, instead of the job type preset.",
+            "title": "Step Preset"
+          }
+        },
+        "title": "TaskV3",
+        "type": "object"
+      },
+      "TasksV3": {
+        "additionalProperties": false,
+        "description": "Settings for each step. Steps that aren't set use the presets.",
+        "properties": {
+          "create_staging_folder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskV3"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "gather_metadata": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskV3"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "preprocessing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskV3"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "sanity_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskV3"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "processing": {
+            "$ref": "#/components/schemas/FanOutTaskV3"
+          },
+          "post_processing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskV3"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "upload": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskV3"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "post_upload": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskV3"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "trigger_pipelines": {
+            "$ref": "#/components/schemas/FanOutTaskV3"
+          },
+          "cleanup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskV3"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "processing",
+          "trigger_pipelines"
+        ],
+        "title": "TasksV3",
+        "type": "object"
+      },
+      "UploadJobConfigsV3": {
+        "additionalProperties": false,
+        "description": "Configuration for one v3 upload job.",
+        "properties": {
+          "job_type": {
+            "description": "Job type whose presets fill in the step settings that aren't set. Use custom to skip the job type presets.",
+            "title": "Job Type",
+            "type": "string"
+          },
+          "data_root": {
+            "description": "Folder with the data to upload. Only one job can run for a folder at a time.",
+            "minLength": 1,
+            "title": "Data Root",
+            "type": "string"
+          },
+          "s3_bucket": {
+            "default": "default",
+            "description": "Bucket to upload the data to.",
+            "enum": [
+              "private",
+              "open",
+              "default"
+            ],
+            "title": "S3 Bucket",
+            "type": "string"
+          },
+          "user_email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Email address for notifications about this job.",
+            "title": "User Email"
+          },
+          "email_notification_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "begin",
+                    "end",
+                    "fail",
+                    "retry",
+                    "all"
+                  ],
+                  "type": "string"
+                },
+                "type": "array",
+                "uniqueItems": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Job statuses to send emails about.",
+            "title": "Email Notification Types"
+          },
+          "tasks": {
+            "$ref": "#/components/schemas/TasksV3"
+          }
+        },
+        "required": [
+          "job_type",
+          "data_root",
+          "tasks"
+        ],
+        "title": "UploadJobConfigsV3",
+        "type": "object"
+      },
+      "SubmitJobRequestV3": {
+        "additionalProperties": false,
+        "description": "Request to run one or more jobs with the transform_and_upload_v3 DAG.",
+        "properties": {
+          "dag_id": {
+            "const": "transform_and_upload_v3",
+            "default": "transform_and_upload_v3",
+            "title": "Dag Id",
+            "type": "string"
+          },
+          "user_email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Email address to use if not set in a job.",
+            "title": "User Email"
+          },
+          "email_notification_types": {
+            "default": [
+              "fail"
+            ],
+            "description": "Job statuses to send emails about, if not set in a job.",
+            "items": {
+              "enum": [
+                "begin",
+                "end",
+                "fail",
+                "retry",
+                "all"
+              ],
+              "type": "string"
+            },
+            "title": "Email Notification Types",
+            "type": "array",
+            "uniqueItems": true
+          },
+          "upload_jobs": {
+            "description": "Jobs to run. Max of 50 at a time.",
+            "items": {
+              "$ref": "#/components/schemas/UploadJobConfigsV3"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Upload Jobs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "upload_jobs"
+        ],
+        "title": "SubmitJobRequestV3",
+        "type": "object"
+      },
+      "CancelJobRequest": {
+        "description": "Request to cancel a job.",
+        "properties": {
+          "dag_run_id": {
+            "title": "Dag Run Id",
+            "type": "string"
+          },
+          "dag_id": {
+            "title": "Dag Id",
+            "type": "string"
+          },
+          "s3_prefix": {
+            "title": "S3 Prefix",
+            "type": "string"
+          },
+          "partition": {
+            "default": "aind",
+            "title": "Partition",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dag_run_id",
+          "dag_id",
+          "s3_prefix"
+        ],
+        "title": "CancelJobRequest",
+        "type": "object"
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "https://aind-data-transfer-service",
+      "description": "Production server"
+    },
+    {
+      "url": "https://aind-data-transfer-service-dev",
+      "description": "Development server"
+    }
+  ]
+}

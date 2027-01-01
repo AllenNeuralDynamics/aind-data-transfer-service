@@ -1,0 +1,31 @@
+# TaskLogsData
+
+Logs of a task.
+
+## Properties
+
+Name | Type | Description | Notes
+------------ | ------------- | ------------- | -------------
+**params** | **Dict[str, object]** |  | 
+**logs** | **str** |  | 
+
+## Example
+
+```python
+from aind_data_transfer_service_client.models.task_logs_data import TaskLogsData
+
+# TODO update the JSON string below
+json = "{}"
+# create an instance of TaskLogsData from a JSON string
+task_logs_data_instance = TaskLogsData.from_json(json)
+# print the JSON string representation of the object
+print(TaskLogsData.to_json())
+
+# convert the object into a dict
+task_logs_data_dict = task_logs_data_instance.to_dict()
+# create an instance of TaskLogsData from a dict
+task_logs_data_from_dict = TaskLogsData.from_dict(task_logs_data_dict)
+```
+[[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
+
+
