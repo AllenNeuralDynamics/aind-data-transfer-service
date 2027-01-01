@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import re
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -17,6 +18,7 @@ from aind_data_transfer_service_server.models.api import (
 from aind_data_transfer_service_server.models.internal import (
     JobParamInfo,
 )
+from aind_data_transfer_service_server.models.v3 import TasksV3
 from aind_data_transfer_service_server.openapi import (
     _ERRORS,
     _JOB_TYPE_PATH,
@@ -177,6 +179,23 @@ def get_step_preset_v3(request: Request) -> JSONResponse:
     )
 
 
+def _not_signed_in() -> JSONResponse:
+    """
+    Create the response for requests that need a signed in user.
+
+    Returns
+    -------
+    JSONResponse
+    """
+    return JSONResponse(
+        content={
+            "message": "User not authenticated",
+            "data": {"error": "User not authenticated"},
+        },
+        status_code=401,
+    )
+
+
 async def put_parameter(request: Request) -> JSONResponse:
     """
     Set parameter in AWS param store based on job_type and task_id.
@@ -188,13 +207,7 @@ async def put_parameter(request: Request) -> JSONResponse:
     # User must be signed in
     user = request.session.get("user")
     if not user:
-        return JSONResponse(
-            content={
-                "message": "User not authenticated",
-                "data": {"error": "User not authenticated"},
-            },
-            status_code=401,
-        )
+        return _not_signed_in()
     try:
         # path params
         param_info = JobParamInfo(
@@ -235,6 +248,45 @@ async def put_parameter(request: Request) -> JSONResponse:
             },
             status_code=400,
         )
+
+
+async def put_step_preset_v3(request: Request) -> JSONResponse:
+    """
+    Set a v3 step preset in AWS param store based on step and preset name.
+
+    Returns
+    -------
+    JSONResponse
+    """
+    user = request.session.get("user")
+    if not user:
+        return _not_signed_in()
+    step = request.path_params.get("step")
+    preset = request.path_params.get("preset")
+    param_value = await request.json()
+    errors = []
+    if step not in TasksV3.model_fields:
+        errors.append(f"step must be one of {list(TasksV3.model_fields)}")
+    if not re.fullmatch(r"[^\s/]+", preset):
+        errors.append("preset can't contain spaces or slashes")
+    if not isinstance(param_value, dict) or "step_preset" in param_value:
+        errors.append("The step preset must be a json object that doesn't set step_preset")
+    if errors:
+        return JSONResponse(
+            content={"message": "Invalid parameter", "data": {"errors": errors}},
+            status_code=400,
+        )
+    param_name = get_step_preset_parameter_name(version="v3", step=step, preset=preset)
+    logging.info(f"Received request from {user} to set parameter {param_name}")
+    logging.info(f"Setting parameter {param_name} to {param_value}")
+    result = await asyncio.to_thread(
+        put_parameter_value, param_name=param_name, param_value=param_value
+    )
+    logging.info(result)
+    return JSONResponse(
+        content={"message": f"Set parameter for {param_name}", "data": param_value},
+        status_code=200,
+    )
 
 
 router = APIRouter()
@@ -320,5 +372,14 @@ router.add_api_route(
     operation_id="put_modality_parameter",
     responses={200: {"model": ParameterResponse}, **_PUT_ERRORS},
     openapi_extra={"parameters": _VERSION_PATH + _JOB_TYPE_PATH + _MODALITY_PATH}
+    | _json_body({"type": "object", "additionalProperties": True}),
+)
+router.add_api_route(
+    "/api/v3/step_presets/{step:str}/{preset:str}",
+    put_step_preset_v3,
+    methods=["PUT"],
+    operation_id="put_step_preset_v3",
+    responses={200: {"model": ParameterResponse}, **_PUT_ERRORS},
+    openapi_extra={"parameters": [_param("step", "path", _STR), _param("preset", "path", _STR)]}
     | _json_body({"type": "object", "additionalProperties": True}),
 )

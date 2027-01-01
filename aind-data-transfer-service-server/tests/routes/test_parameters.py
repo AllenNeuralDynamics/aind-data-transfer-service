@@ -374,3 +374,67 @@ class TestParameters:
             " (ParameterMaxVersionLimitExceeded) when calling the"
             " PutParameter operation: Parameter max version limit exceeded"
         ) in caplog.text
+
+    @patch("boto3.client")
+    @patch("fastapi.Request.session")
+    async def test_put_step_preset_v3(
+        self,
+        mock_session: MagicMock,
+        mock_ssm_client: MagicMock,
+        client: TestClient,
+        put_parameter_response: dict,
+    ) -> None:
+        """Tests put_step_preset_v3 sets a step preset in aws param store."""
+        mock_session.get.return_value = {"name": "test_user"}
+        mock_ssm_client.return_value.put_parameter.return_value = put_parameter_response
+        response = client.put("/api/v3/step_presets/processing/video", json={"foo": "bar"})
+        assert 200 == response.status_code
+        ParameterResponse.model_validate(response.json())
+        assert {
+            "message": "Set parameter for /step_presets/v3/processing/video",
+            "data": {"foo": "bar"},
+        } == response.json()
+        mock_ssm_client.return_value.put_parameter.assert_called_with(
+            Name="/step_presets/v3/processing/video",
+            Value=json.dumps({"foo": "bar"}),
+            Type="String",
+            Overwrite=True,
+        )
+
+    @patch("boto3.client")
+    async def test_put_step_preset_v3_unauthenticated(
+        self, mock_ssm_client: MagicMock, client: TestClient
+    ) -> None:
+        """Tests put_step_preset_v3 requires a signed in user."""
+        response = client.put("/api/v3/step_presets/processing/video", json={"foo": "bar"})
+        assert 401 == response.status_code
+        ErrorResponse.model_validate(response.json())
+        mock_ssm_client.return_value.put_parameter.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "url, body, error",
+        [
+            ("/api/v3/step_presets/nope/video", {}, "step must be one of"),
+            ("/api/v3/step_presets/processing/my video", {}, "can't contain spaces"),
+            ("/api/v3/step_presets/processing/video", {"step_preset": "a"}, "json object"),
+            ("/api/v3/step_presets/processing/video", ["a"], "json object"),
+        ],
+    )
+    @patch("boto3.client")
+    @patch("fastapi.Request.session")
+    async def test_put_step_preset_v3_invalid(
+        self,
+        mock_session: MagicMock,
+        mock_ssm_client: MagicMock,
+        url: str,
+        body: object,
+        error: str,
+        client: TestClient,
+    ) -> None:
+        """Tests put_step_preset_v3 rejects unknown steps and invalid names or values."""
+        mock_session.get.return_value = {"name": "test_user"}
+        response = client.put(url, json=body)
+        assert 400 == response.status_code
+        ErrorResponse.model_validate(response.json())
+        assert error in response.json()["data"]["errors"][0]
+        mock_ssm_client.return_value.put_parameter.assert_not_called()
