@@ -1,0 +1,3 @@
+job_type,data_root,s3_bucket,modalities,processing.behavior-videos.step_preset,trigger_pipelines.behavior-videos.skip_task,upload.skip_task
+behavior,/allen/aind/scratch/working_group/behavior_123456_2024-06-19,default,behavior;behavior-videos,video_compression,true,
+ecephys,/allen/aind/scratch/working_group/ecephys_655019_2023-04-03,open,ecephys,,,
