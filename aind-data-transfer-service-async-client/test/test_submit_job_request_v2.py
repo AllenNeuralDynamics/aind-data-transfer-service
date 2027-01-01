@@ -56,7 +56,7 @@ class TestSubmitJobRequestV2(unittest.TestCase):
                         subject_id = '', 
                         acq_datetime = datetime.datetime.strptime('2013-10-20 19:20:30.00', '%Y-%m-%d %H:%M:%S.%f'), 
                         tasks = {
-                            'key' : null
+                            'key' : None
                             }, )
                     ]
             )
@@ -78,7 +78,7 @@ class TestSubmitJobRequestV2(unittest.TestCase):
                         subject_id = '', 
                         acq_datetime = datetime.datetime.strptime('2013-10-20 19:20:30.00', '%Y-%m-%d %H:%M:%S.%f'), 
                         tasks = {
-                            'key' : null
+                            'key' : None
                             }, )
                     ],
         )

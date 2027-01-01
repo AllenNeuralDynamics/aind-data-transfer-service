@@ -10,12 +10,12 @@ Name | Type | Description | Notes
 **user_email** | **str** | Email address to receive job status notifications. If not set, will use email from SubmitJobRequestV2. | [optional] 
 **email_notification_types** | **List[str]** | Types of job statuses to receive email notifications about | [optional] 
 **s3_bucket** | **str** | Bucket where data will be uploaded. If not provided, will upload to default bucket. | [optional] [default to 'default']
-**project_name** | **str** | Name of project | [optional] 
+**project_name** | **str** | Name of docker image to run | [optional] 
 **platform** | [**UploadJobConfigsV2Platform**](UploadJobConfigsV2Platform.md) |  | [optional] 
 **modalities** | [**List[ModalitiesInner]**](ModalitiesInner.md) | Data collection modalities | 
 **subject_id** | **str** | Subject ID | 
 **acq_datetime** | **datetime** | Datetime data was acquired | 
-**tasks** | [**Dict[str, TasksValue]**](TasksValue.md) | Dictionary of tasks to run with custom settings. The key must be the task_id and the value must be the task or list of tasks. | 
+**tasks** | **Dict[str, object]** | Dictionary of tasks to run with custom settings. The key must be the task_id and the value must be the task or list of tasks. | 
 
 ## Example
 

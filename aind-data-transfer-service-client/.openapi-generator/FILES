@@ -70,7 +70,6 @@ aind_data_transfer_service_client/models/task_logs_data.py
 aind_data_transfer_service_client/models/task_logs_response.py
 aind_data_transfer_service_client/models/task_v3.py
 aind_data_transfer_service_client/models/tasks_v3.py
-aind_data_transfer_service_client/models/tasks_value.py
 aind_data_transfer_service_client/models/upload_job_configs_v2.py
 aind_data_transfer_service_client/models/upload_job_configs_v2_platform.py
 aind_data_transfer_service_client/models/upload_job_configs_v3.py
@@ -146,7 +145,6 @@ docs/TaskLogsData.md
 docs/TaskLogsResponse.md
 docs/TaskV3.md
 docs/TasksV3.md
-docs/TasksValue.md
 docs/UploadJobConfigsV2.md
 docs/UploadJobConfigsV2Platform.md
 docs/UploadJobConfigsV3.md
@@ -226,7 +224,6 @@ test/test_task_logs_data.py
 test/test_task_logs_response.py
 test/test_task_v3.py
 test/test_tasks_v3.py
-test/test_tasks_value.py
 test/test_upload_job_configs_v2.py
 test/test_upload_job_configs_v2_platform.py
 test/test_upload_job_configs_v3.py

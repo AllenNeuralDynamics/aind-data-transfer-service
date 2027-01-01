@@ -91,7 +91,6 @@ __all__ = [
     "TaskLogsResponse",
     "TaskV3",
     "TasksV3",
-    "TasksValue",
     "UploadJobConfigsV2",
     "UploadJobConfigsV2Platform",
     "UploadJobConfigsV3",
@@ -181,7 +180,6 @@ from aind_data_transfer_service_async_client.models.task_logs_data import TaskLo
 from aind_data_transfer_service_async_client.models.task_logs_response import TaskLogsResponse as TaskLogsResponse
 from aind_data_transfer_service_async_client.models.task_v3 import TaskV3 as TaskV3
 from aind_data_transfer_service_async_client.models.tasks_v3 import TasksV3 as TasksV3
-from aind_data_transfer_service_async_client.models.tasks_value import TasksValue as TasksValue
 from aind_data_transfer_service_async_client.models.upload_job_configs_v2 import UploadJobConfigsV2 as UploadJobConfigsV2
 from aind_data_transfer_service_async_client.models.upload_job_configs_v2_platform import UploadJobConfigsV2Platform as UploadJobConfigsV2Platform
 from aind_data_transfer_service_async_client.models.upload_job_configs_v3 import UploadJobConfigsV3 as UploadJobConfigsV3

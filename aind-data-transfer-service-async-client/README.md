@@ -180,7 +180,6 @@ Class | Method | HTTP request | Description
  - [TaskLogsResponse](docs/TaskLogsResponse.md)
  - [TaskV3](docs/TaskV3.md)
  - [TasksV3](docs/TasksV3.md)
- - [TasksValue](docs/TasksValue.md)
  - [UploadJobConfigsV2](docs/UploadJobConfigsV2.md)
  - [UploadJobConfigsV2Platform](docs/UploadJobConfigsV2Platform.md)
  - [UploadJobConfigsV3](docs/UploadJobConfigsV3.md)

@@ -29,11 +29,11 @@ class TaskV3(BaseModel):
     """ # noqa: E501
     skip_task: Optional[StrictBool] = Field(default=None, description="Skip this step for every modality.")
     image: Optional[StrictStr] = Field(default=None, description="Name of docker image to run")
-    image_version: Optional[StrictStr] = Field(default=None, description="Version of docker image to run")
+    image_version: Optional[StrictStr] = Field(default=None, description="Name of docker image to run")
     image_resources: Optional[Dict[str, Any]] = Field(default=None, description="Slurm environment. Must be json serializable.")
-    job_settings: Optional[Dict[str, Any]] = Field(default=None, description="Settings for the job.")
-    command_script: Optional[StrictStr] = Field(default=None, description="             Command script to run. A few strings may be replaced:             %JOB_SETTINGS: This will be replaced with json.dumps(job_settings)             %OUTPUT_LOCATION: Output location such as a local directory             %S3_LOCATION: Location of S3 where to upload data to             %INPUT_SOURCE: If a job requires a dynamic input source,              then this may be replaced.             %IMAGE: The containerized image.             %IMAGE_VERSION: The image version.             %ENV_FILE: An environment file location, such as aws configs.             ")
-    step_preset: Optional[StrictStr] = Field(default=None, description="Name of project")
+    job_settings: Optional[Dict[str, Any]] = Field(default=None, description="Slurm environment. Must be json serializable.")
+    command_script: Optional[StrictStr] = Field(default=None, description="Name of docker image to run")
+    step_preset: Optional[StrictStr] = Field(default=None, description="Name of docker image to run")
     additional_properties: Dict[str, Any] = {}
     __properties: ClassVar[List[str]] = ["skip_task", "image", "image_version", "image_resources", "job_settings", "command_script", "step_preset"]
 

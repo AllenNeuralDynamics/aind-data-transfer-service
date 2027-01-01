@@ -2351,17 +2351,7 @@
           },
           "tasks": {
             "additionalProperties": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/Task"
-                },
-                {
-                  "additionalProperties": {
-                    "$ref": "#/components/schemas/Task"
-                  },
-                  "type": "object"
-                }
-              ]
+              "type": "object"
             },
             "description": "Dictionary of tasks to run with custom settings. The key must be the task_id and the value must be the task or list of tasks.",
             "title": "Tasks",

@@ -22,7 +22,6 @@ from pydantic import BaseModel, ConfigDict, Field, StrictStr, field_validator
 from typing import Any, ClassVar, Dict, List, Optional
 from typing_extensions import Annotated
 from aind_data_transfer_service_client.models.modalities_inner import ModalitiesInner
-from aind_data_transfer_service_client.models.tasks_value import TasksValue
 from aind_data_transfer_service_client.models.upload_job_configs_v2_platform import UploadJobConfigsV2Platform
 from typing import Optional, Set
 from typing_extensions import Self
@@ -36,12 +35,12 @@ class UploadJobConfigsV2(BaseModel):
     user_email: Optional[StrictStr] = Field(default=None, description="Email address to receive job status notifications. If not set, will use email from SubmitJobRequestV2.")
     email_notification_types: Optional[List[StrictStr]] = Field(default=None, description="Types of job statuses to receive email notifications about")
     s3_bucket: Optional[StrictStr] = Field(default='default', description="Bucket where data will be uploaded. If not provided, will upload to default bucket.")
-    project_name: Optional[StrictStr] = Field(default=None, description="Name of project")
+    project_name: Optional[StrictStr] = Field(default=None, description="Name of docker image to run")
     platform: Optional[UploadJobConfigsV2Platform] = None
     modalities: Annotated[List[ModalitiesInner], Field(min_length=1)] = Field(description="Data collection modalities")
     subject_id: StrictStr = Field(description="Subject ID")
     acq_datetime: datetime = Field(description="Datetime data was acquired")
-    tasks: Dict[str, TasksValue] = Field(description="Dictionary of tasks to run with custom settings. The key must be the task_id and the value must be the task or list of tasks.")
+    tasks: Dict[str, Dict[str, Any]] = Field(description="Dictionary of tasks to run with custom settings. The key must be the task_id and the value must be the task or list of tasks.")
     __properties: ClassVar[List[str]] = ["job_type", "user_email", "email_notification_types", "s3_bucket", "project_name", "platform", "modalities", "subject_id", "acq_datetime", "tasks"]
 
     @field_validator('email_notification_types')
@@ -113,12 +112,6 @@ class UploadJobConfigsV2(BaseModel):
             for _item_modalities in self.modalities:
                 _items.append(_item_modalities.to_dict() if _item_modalities is not None else None)
             _dict['modalities'] = _items
-        # override the default output from pydantic by calling `to_dict()` of each value in tasks (dict)
-        _field_dict = {}
-        if self.tasks:
-            for _key_tasks in self.tasks:
-                _field_dict[_key_tasks] = self.tasks[_key_tasks].to_dict() if self.tasks[_key_tasks] is not None else None
-            _dict['tasks'] = _field_dict
         # set to None if user_email (nullable) is None
         # and model_fields_set contains the field
         if self.user_email is None and "user_email" in self.model_fields_set:
@@ -160,12 +153,7 @@ class UploadJobConfigsV2(BaseModel):
             "modalities": [ModalitiesInner.from_dict(_item) for _item in obj["modalities"]] if obj.get("modalities") is not None else None,
             "subject_id": obj.get("subject_id"),
             "acq_datetime": obj.get("acq_datetime"),
-            "tasks": dict(
-                (_k, TasksValue.from_dict(_v))
-                for _k, _v in obj["tasks"].items()
-            )
-            if obj.get("tasks") is not None
-            else None
+            "tasks": obj.get("tasks")
         })
         return _obj
 
