@@ -4,18 +4,7 @@ from typing import Optional
 
 from aind_settings_utils.aws import SecretsManagerBaseSettings
 from pydantic import Field, SecretStr
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
-
-class LoggingSettings(BaseSettings):
-    """Logging settings, read from env vars when the package is imported."""
-
-    model_config = SettingsConfigDict(extra="ignore")
-
-    logging_config_file: str = Field(
-        default="log_config.yaml", description="Path to a logging config yaml file"
-    )
-    log_level: str = Field(default="INFO", description="Log level if there's no config file")
+from pydantic_settings import SettingsConfigDict
 
 
 class Settings(SecretsManagerBaseSettings):
@@ -57,3 +46,6 @@ class Settings(SecretsManagerBaseSettings):
     client_id: Optional[str] = Field(default=None, description="SSO client id")
     client_secret: Optional[SecretStr] = Field(default=None, description="SSO client secret")
     authority: Optional[str] = Field(default=None, description="SSO server metadata url")
+
+
+settings = Settings()

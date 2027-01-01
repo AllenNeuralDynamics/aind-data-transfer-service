@@ -4,14 +4,22 @@ import json
 import os
 import sys
 
-from aind_data_transfer_service_server.settings import Settings
+# The schema doesn't depend on settings, but the server needs the required
+# ones to import. Keep this list in sync with the required fields in settings.py.
+REQUIRED_SETTINGS = [
+    "APP_SECRET_KEY",
+    "AIND_AIRFLOW_SERVICE_URL",
+    "AIND_AIRFLOW_SERVICE_JOBS_URL",
+    "AIND_AIRFLOW_SERVICE_USER",
+    "AIND_AIRFLOW_SERVICE_PASSWORD",
+    "AIND_AIRFLOW_PARAM_PREFIX",
+    "AIND_METADATA_SERVICE_PROJECT_NAMES_URL",
+]
 
 if __name__ == "__main__":
-    # The schema doesn't depend on settings, but the server needs them to import
-    for name, field in Settings.model_fields.items():
-        if field.is_required():
-            os.environ.setdefault(name.upper(), "placeholder")
-    from aind_data_transfer_service_server.server import app
+    for name in REQUIRED_SETTINGS:
+        os.environ.setdefault(name, "placeholder")
+    from aind_data_transfer_service_server.main import app
 
     output = sys.argv[1] if len(sys.argv) > 1 else "openapi.json"
     with open(output, "w") as f:

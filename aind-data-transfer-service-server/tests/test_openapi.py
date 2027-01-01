@@ -27,13 +27,16 @@ def _refs(node: object) -> list[str]:
 
 def test_api_operations_are_documented(client: TestClient) -> None:
     """Tests every /api route has an operation id and a 200 response schema."""
-    from aind_data_transfer_service_server.server import router
+    from aind_data_transfer_service_server.routes import jobs, parameters
 
     schema = client.get("/openapi.json").json()
     # Plain Starlette routes would be missing from the schema
     assert not [r for r in client.app.routes if getattr(r, "path", "").startswith("/api/")]
     api_routes = {
-        (method, route.path_format) for route in router.routes for method in route.methods
+        (method, route.path_format)
+        for router in (jobs.router, parameters.router)
+        for route in router.routes
+        for method in route.methods
     }
     documented = {(method.upper(), path) for path, ops in schema["paths"].items() for method in ops}
     assert api_routes == documented

@@ -76,7 +76,7 @@ To run uvicorn locally:
    export AWS_DEFAULT_REGION='us-west-2'
    export AIND_AIRFLOW_PARAM_PREFIX='/aind/dev/airflow/variables/job_types'
    export APP_SECRET_KEY='any-local-value'
-   uvicorn aind_data_transfer_service_server.server:app --host 0.0.0.0 --port 5000 --reload
+   uvicorn aind_data_transfer_service_server.main:app --host 0.0.0.0 --port 5000 --reload
 
 The settings are listed in ``settings.py``. Instead of env vars, you can set
 ``AWS_SECRETS_MANAGER_SECRET_ID`` to a Secrets Manager secret that holds them
