@@ -19,7 +19,6 @@ from aind_data_transfer_service_server.configs.csv_handler import (
 from aind_data_transfer_service_server.configs.job_upload_template import JobUploadTemplateV3
 from aind_data_transfer_service_server.log_handler import EventType, log_submit_job_request_v3
 from aind_data_transfer_service_server.models.api import (
-    ErrorResponse,
     SubmitJobsResponse,
     ValidateCsvV3Response,
     ValidateJsonResponse,
@@ -59,7 +58,6 @@ _CSV_FILE_BODY_V3 = {
         },
     }
 }
-_V3_DISABLED_MESSAGE = "v3 submissions are turned off. Use validate_json to check requests."
 
 
 async def _get_validation_context_v3(request: Request) -> dict:
@@ -221,11 +219,6 @@ async def submit_jobs_v3(request: Request) -> JSONResponse:
     JSONResponse
     """
     logging.info("Received request to submit jobs v3")
-    if not settings.enable_v3_submissions:
-        return JSONResponse(
-            status_code=403,
-            content={"message": _V3_DISABLED_MESSAGE, "data": {"errors": [_V3_DISABLED_MESSAGE]}},
-        )
     content = await request.json()
     log_submit_job_request_v3(content=content, event_type=EventType.STAGE_START)
     try:
@@ -274,11 +267,7 @@ router.add_api_route(
     submit_jobs_v3,
     methods=["POST"],
     operation_id="submit_jobs_v3",
-    responses={
-        200: {"model": SubmitJobsResponse},
-        403: {"model": ErrorResponse, "description": "v3 submissions are turned off"},
-        **_ERRORS,
-    },
+    responses={200: {"model": SubmitJobsResponse}, **_ERRORS},
     openapi_extra=_json_body(_ref(SubmitJobRequestV3)),
 )
 router.add_api_route(

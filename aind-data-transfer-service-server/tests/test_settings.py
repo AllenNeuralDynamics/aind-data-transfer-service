@@ -51,13 +51,10 @@ def test_settings_step_preset_prefix_default(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setenv("AIND_AIRFLOW_PARAM_PREFIX", "/aind/dev/airflow/variables/job_types/")
     settings = Settings()
     assert "/aind/dev/airflow/variables/step_presets" == settings.aind_airflow_step_preset_prefix
-    assert settings.enable_v3_submissions is False
 
 
 def test_settings_step_preset_prefix_set(monkeypatch: pytest.MonkeyPatch) -> None:
     """Tests a step preset prefix set as an env var is used as is."""
     monkeypatch.setenv("AIND_AIRFLOW_STEP_PRESET_PREFIX", "/other/step_presets")
-    monkeypatch.setenv("ENABLE_V3_SUBMISSIONS", "true")
     settings = Settings()
     assert "/other/step_presets" == settings.aind_airflow_step_preset_prefix
-    assert settings.enable_v3_submissions is True

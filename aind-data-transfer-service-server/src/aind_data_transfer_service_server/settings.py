@@ -38,9 +38,6 @@ class Settings(SecretsManagerBaseSettings):
             "next to the job type prefix."
         ),
     )
-    enable_v3_submissions: bool = Field(
-        default=False, description="Allow v3 job submissions. Validation is always on."
-    )
     aind_metadata_service_project_names_url: str = Field(
         ..., description="Metadata service url for project names"
     )

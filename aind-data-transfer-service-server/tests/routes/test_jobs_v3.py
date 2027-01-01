@@ -16,7 +16,6 @@ from aind_data_transfer_service_server.models.api import (
 )
 
 JOBS_V3 = "aind_data_transfer_service_server.routes.jobs_v3"
-ENABLE_V3 = "aind_data_transfer_service_server.settings.settings.enable_v3_submissions"
 DATA_ROOT = "/allen/aind/scratch/876201_2026-10-24T000534Z"
 REQUEST = {
     "user_email": "user@example.org",
@@ -97,18 +96,6 @@ class TestJobsV3:
         assert "transform_and_upload_v3" in dag_ids
 
     @patch("httpx2.AsyncClient.post")
-    async def test_submit_jobs_v3_turned_off(
-        self, mock_post: MagicMock, mock_context: dict, client: TestClient
-    ) -> None:
-        """Tests submissions return 403 when v3 is turned off."""
-        response = client.post("/api/v3/submit_jobs", json=REQUEST)
-        assert 403 == response.status_code
-        ErrorResponse.model_validate(response.json())
-        assert "v3 submissions are turned off" in response.json()["message"]
-        mock_post.assert_not_called()
-
-    @patch(ENABLE_V3, True)
-    @patch("httpx2.AsyncClient.post")
     async def test_submit_jobs_v3(
         self,
         mock_post: MagicMock,
@@ -131,7 +118,6 @@ class TestJobsV3:
         events = [r.event_type for r in caplog.records if hasattr(r, "event_type")]
         assert ["stage_start", "stage_complete"] == events
 
-    @patch(ENABLE_V3, True)
     @patch("httpx2.AsyncClient.post")
     async def test_submit_jobs_v3_invalid(
         self,
@@ -154,7 +140,6 @@ class TestJobsV3:
         events = [r.event_type for r in caplog.records if hasattr(r, "event_type")]
         assert ["stage_start", "stage_failure"] == events
 
-    @patch(ENABLE_V3, True)
     @patch("httpx2.AsyncClient.post")
     async def test_submit_jobs_v3_airflow_error(
         self,
