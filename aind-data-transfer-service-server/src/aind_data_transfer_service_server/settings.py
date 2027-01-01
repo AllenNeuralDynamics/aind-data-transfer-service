@@ -50,6 +50,9 @@ class Settings(SecretsManagerBaseSettings):
     validate_airflow_semaphore: int = Field(
         default=2, description="Max concurrent validation requests to Airflow"
     )
+    banner_message: Optional[str] = Field(
+        default=None, description="Message shown in a banner at the top of each page"
+    )
     session_max_age: int = Field(
         default=8 * 60 * 60,
         description="Seconds a sign-in lasts before the user must sign in again",
