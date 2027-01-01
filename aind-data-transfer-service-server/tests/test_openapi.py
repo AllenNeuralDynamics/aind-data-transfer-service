@@ -67,4 +67,4 @@ def test_openapi_schema_cached(client: TestClient) -> None:
 
 def test_openapi_license(client: TestClient) -> None:
     """Tests the license is in the schema, for the generated client metadata."""
-    assert client.app.openapi()["info"]["license"] == {"name": "MIT"}
+    assert client.app.openapi()["info"]["license"] == {"name": "MIT", "identifier": "MIT"}

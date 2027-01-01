@@ -1380,7 +1380,7 @@ app = FastAPI(
     description="Handles compress and upload requests.",
     summary="Handles compress and upload requests.",
     version=service_version,
-    license_info={"name": "MIT"},
+    license_info={"name": "MIT", "identifier": "MIT"},
     lifespan=lifespan,
     routes=routes,
 )
