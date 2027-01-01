@@ -50,7 +50,24 @@ from aind_data_transfer_service_server.settings import settings
 
 _XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 # DAGs whose running jobs are checked for duplicates
-_CURRENT_JOB_DAG_IDS = ["transform_and_upload_v2", "run_list_of_jobs"]
+_CURRENT_JOB_DAG_IDS = ["transform_and_upload_v2", "transform_and_upload_v3", "run_list_of_jobs"]
+
+
+async def get_current_jobs(request: Request) -> list:
+    """
+    Get the confs of queued and running jobs, used to check for duplicates.
+
+    Returns
+    -------
+    list
+    """
+    params = AirflowDagRunsRequestParameters(
+        dag_ids=_CURRENT_JOB_DAG_IDS,
+        states=["running", "queued"],
+    )
+    async with request.app.state.validate_airflow_semaphore:
+        _, current_jobs = await get_airflow_jobs(get_confs=True, **params.model_dump(mode="json"))
+    return current_jobs
 
 
 async def _get_validation_context(request: Request) -> dict:
@@ -61,16 +78,10 @@ async def _get_validation_context(request: Request) -> dict:
     -------
     dict
     """
-    params = AirflowDagRunsRequestParameters(
-        dag_ids=_CURRENT_JOB_DAG_IDS,
-        states=["running", "queued"],
-    )
-    async with request.app.state.validate_airflow_semaphore:
-        _, current_jobs = await get_airflow_jobs(get_confs=True, **params.model_dump(mode="json"))
     return {
         "job_types": await get_job_types("v2"),
         "project_names": await get_project_names(),
-        "current_jobs": current_jobs,
+        "current_jobs": await get_current_jobs(request),
     }
 
 

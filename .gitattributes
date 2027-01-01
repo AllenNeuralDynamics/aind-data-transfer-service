@@ -1,3 +1,4 @@
 uv.lock linguist-generated
 aind-data-transfer-service-client/** linguist-generated
 aind-data-transfer-service-async-client/** linguist-generated
+openapi.json linguist-generated

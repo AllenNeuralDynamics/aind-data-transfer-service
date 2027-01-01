@@ -10,6 +10,7 @@ from aind_data_transfer_service_server import CustomJsonFormatter
 from aind_data_transfer_service_server.log_handler import (
     EventType,
     log_submit_job_request,
+    log_submit_job_request_v3,
 )
 
 
@@ -27,6 +28,21 @@ class TestLogHandler(unittest.TestCase):
                 "event_type": EventType.STAGE_START,
                 "subject_id": "123456",
                 "acquisition_name": "123456_2026-10-10_00-01-02",
+            },
+        )
+
+    @patch("logging.info")
+    def test_log_submit_job_request_v3(self, mock_log: MagicMock) -> None:
+        """Tests log_submit_job_request_v3 logs each job and skips bad input."""
+        content = {"upload_jobs": [{"data_root": "/a/b", "job_type": "ephys"}, "not a job"]}
+        log_submit_job_request_v3(content=content, event_type=EventType.STAGE_START)
+        log_submit_job_request_v3(content=["not a request"], event_type=EventType.STAGE_START)
+        mock_log.assert_called_once_with(
+            "Handling v3 request",
+            extra={
+                "data_root": "/a/b",
+                "job_type": "ephys",
+                "event_type": EventType.STAGE_START,
             },
         )
 

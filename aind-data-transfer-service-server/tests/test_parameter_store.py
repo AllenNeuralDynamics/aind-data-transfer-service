@@ -7,7 +7,7 @@ import pytest
 from aind_data_transfer_service_server.models.internal import (
     JobParamInfo,
 )
-from aind_data_transfer_service_server.parameter_store import get_job_types
+from aind_data_transfer_service_server.parameter_store import get_job_types, get_step_presets
 
 
 @pytest.mark.asyncio
@@ -36,3 +36,24 @@ class TestParameterStore:
         job_types = await get_job_types("v2")
         mock_get_parameter_infos.assert_called_once_with("v2")
         assert {"job1", "job2"} == set(job_types)
+
+    @patch("boto3.client")
+    async def test_get_step_presets(self, mock_client: MagicMock) -> None:
+        """Tests get_step_presets groups preset names by step."""
+        names = [
+            "/step_presets/v3/processing/video",
+            "/step_presets/v3/processing/ephys",
+            "/step_presets/v3/trigger_pipelines/video",
+            "/step_presets/v3/processing/video/extra",
+        ]
+        mock_client.return_value.get_paginator.return_value.paginate.return_value = [
+            {"Parameters": [{"Name": n} for n in names]}
+        ]
+        step_presets = await get_step_presets("v3")
+        assert {"processing": ["video", "ephys"], "trigger_pipelines": ["video"]} == step_presets
+        paginate = mock_client.return_value.get_paginator.return_value.paginate
+        paginate.assert_called_once_with(
+            ParameterFilters=[
+                {"Key": "Path", "Option": "Recursive", "Values": ["/step_presets/v3"]}
+            ]
+        )

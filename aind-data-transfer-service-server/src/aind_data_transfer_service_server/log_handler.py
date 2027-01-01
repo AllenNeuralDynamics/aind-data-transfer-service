@@ -73,3 +73,28 @@ def log_submit_job_request(
             if event_type is not None:
                 extra_info["event_type"] = event_type
             logging.info("Handling request", extra=extra_info)
+
+
+def log_submit_job_request_v3(
+    content: Any,  # noqa: ANN401 - raw request json
+    event_type: EventType,
+) -> None:
+    """
+    Log the data_root and job_type of each job in a v3 request.
+
+    Parameters
+    ----------
+    content : Any
+      Pulled from request json, which may or may not return expected dict
+    event_type: EventType
+    """
+    upload_jobs = content.get("upload_jobs") if isinstance(content, dict) else None
+    if isinstance(upload_jobs, list):
+        for job in upload_jobs:
+            if isinstance(job, dict):
+                extra_info = {
+                    "data_root": job.get("data_root"),
+                    "job_type": job.get("job_type"),
+                    "event_type": event_type,
+                }
+                logging.info("Handling v3 request", extra=extra_info)

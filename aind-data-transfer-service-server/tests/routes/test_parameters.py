@@ -238,7 +238,7 @@ class TestParameters:
         mock_session.get.return_value = {"name": "test", "email": "test"}
         request_urls = [
             "/api/v1/parameters/job_types/ecephys/tasks/task1",
-            "/api/v3/parameters/job_types/ecephys/tasks/task1",
+            "/api/v4/parameters/job_types/ecephys/tasks/task1",
             "/api/v2/parameters/job_types/new job/tasks/task1",
             "/api/v2/parameters/job_types/new_job/tasks/new task",
         ]

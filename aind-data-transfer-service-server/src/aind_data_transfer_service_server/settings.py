@@ -3,7 +3,7 @@
 from typing import Optional
 
 from aind_settings_utils.aws import SecretsManagerBaseSettings
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import SettingsConfigDict
 
 
@@ -31,6 +31,16 @@ class Settings(SecretsManagerBaseSettings):
     aind_airflow_param_prefix: str = Field(
         ..., description="Parameter Store prefix for job type parameters"
     )
+    aind_airflow_step_preset_prefix: Optional[str] = Field(
+        default=None,
+        description=(
+            "Parameter Store prefix for v3 step presets. Defaults to step_presets "
+            "next to the job type prefix."
+        ),
+    )
+    enable_v3_submissions: bool = Field(
+        default=False, description="Allow v3 job submissions. Validation is always on."
+    )
     aind_metadata_service_project_names_url: str = Field(
         ..., description="Metadata service url for project names"
     )
@@ -46,6 +56,20 @@ class Settings(SecretsManagerBaseSettings):
     client_id: Optional[str] = Field(default=None, description="SSO client id")
     client_secret: Optional[SecretStr] = Field(default=None, description="SSO client secret")
     authority: Optional[str] = Field(default=None, description="SSO server metadata url")
+
+    @model_validator(mode="after")
+    def set_step_preset_prefix(self) -> "Settings":
+        """
+        Default the step preset prefix to step_presets next to the job type prefix.
+
+        Returns
+        -------
+        Settings
+        """
+        if self.aind_airflow_step_preset_prefix is None:
+            parent = self.aind_airflow_param_prefix.rstrip("/").rsplit("/", 1)[0]
+            self.aind_airflow_step_preset_prefix = f"{parent}/step_presets"
+        return self
 
 
 settings = Settings()

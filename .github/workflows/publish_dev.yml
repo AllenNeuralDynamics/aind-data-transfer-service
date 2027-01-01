@@ -27,3 +27,41 @@ jobs:
       working-directory: aind-data-transfer-service-server
     secrets:
       repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+  # Commits the generated clients so users can install them from the dev
+  # branch before a release. Only commits when the generated code changes.
+  commit-clients:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: commit-clients
+      cancel-in-progress: false
+    steps:
+    - name: Generate a token
+      id: generate-token
+      uses: actions/create-github-app-token@v3
+      with:
+        client-id: ${{ vars.SEMANTIC_RELEASE_BOT_APP_ID }}
+        private-key: ${{ secrets.SEMANTIC_RELEASE_BOT_PRIVATE_KEY }}
+    - name: Checkout
+      uses: actions/checkout@v5
+      with:
+        ref: dev
+        token: ${{ steps.generate-token.outputs.token }}
+    - name: Install uv
+      uses: astral-sh/setup-uv@v7
+      with:
+        python-version: "3.13"
+    - name: Generate clients
+      run: |
+        VERSION="$(uv version --short --project aind-data-transfer-service-server)+dev"
+        scripts/generate_clients.sh "$VERSION"
+    - name: Commit clients
+      uses: EndBug/add-and-commit@v9
+      with:
+        default_author: github_actions
+        message: "ci: update clients [skip actions]"
+        pull: "--rebase --autostash"
+        add: >-
+          ["aind-data-transfer-service-client",
+          "aind-data-transfer-service-async-client",
+          "openapi.json"]
