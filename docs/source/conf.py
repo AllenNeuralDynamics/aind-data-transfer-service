@@ -12,14 +12,20 @@ from importlib.metadata import version as get_version
 from os.path import abspath, dirname
 from pathlib import Path
 
-from aind_data_transfer_service_server.settings import Settings
-
 current_year = date.today().year
 
-# Placeholder values for required settings, so autodoc can import the server
-for _name, _field in Settings.model_fields.items():
-    if _field.is_required():
-        os.environ.setdefault(_name.upper(), "docs")
+# Placeholder values for required settings, so autodoc can import the server.
+# Keep this list in sync with the required fields in settings.py.
+for _name in [
+    "APP_SECRET_KEY",
+    "AIND_AIRFLOW_SERVICE_URL",
+    "AIND_AIRFLOW_SERVICE_JOBS_URL",
+    "AIND_AIRFLOW_SERVICE_USER",
+    "AIND_AIRFLOW_SERVICE_PASSWORD",
+    "AIND_AIRFLOW_PARAM_PREFIX",
+    "AIND_METADATA_SERVICE_PROJECT_NAMES_URL",
+]:
+    os.environ.setdefault(_name, "docs")
 
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
@@ -57,4 +63,3 @@ html_show_sphinx = False
 
 # If true, "(C) Copyright ..." is shown in the HTML footer. Default is True.
 html_show_copyright = False
-

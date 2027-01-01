@@ -7,11 +7,22 @@ from importlib.metadata import version
 from logging import LogRecord
 
 import yaml
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from pythonjsonlogger import json as log_json
 
-from aind_data_transfer_service_server.settings import LoggingSettings
-
 __version__ = version("aind-data-transfer-service-server")
+
+
+class LoggingSettings(BaseSettings):
+    """Logging settings, read from env vars when the package is imported."""
+
+    model_config = SettingsConfigDict(extra="ignore")
+
+    logging_config_file: str = Field(
+        default="log_config.yaml", description="Path to a logging config yaml file"
+    )
+    log_level: str = Field(default="INFO", description="Log level if there's no config file")
 
 
 # We want to standardize the timestamp format to UTC and ISO-8601, which

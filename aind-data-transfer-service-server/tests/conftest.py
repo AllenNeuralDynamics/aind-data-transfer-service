@@ -139,7 +139,7 @@ def example_configs_v2() -> UploadJobConfigsV2:
     return example_configs_v2
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def client() -> Generator[TestClient, Any, None]:
     """
     Create a client for testing purposes.
@@ -149,7 +149,7 @@ def client() -> Generator[TestClient, Any, None]:
     TestClient
     """
     # Import moved to be able to mock cache
-    from aind_data_transfer_service_server.server import app
+    from aind_data_transfer_service_server.main import app
 
     # Suppress httpx logging during tests to avoid polluting caplog
     logging.getLogger("httpx").setLevel(logging.WARNING)

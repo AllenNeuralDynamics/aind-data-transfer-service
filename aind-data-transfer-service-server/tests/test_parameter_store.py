@@ -1,0 +1,38 @@
+"""Tests parameter_store module."""
+
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from aind_data_transfer_service_server.models.internal import (
+    JobParamInfo,
+)
+from aind_data_transfer_service_server.parameter_store import get_job_types
+
+
+@pytest.mark.asyncio
+class TestParameterStore:
+    """Tests parameter_store."""
+
+    @patch("aind_data_transfer_service_server.parameter_store.get_parameter_infos")
+    async def test_get_job_types(self, mock_get_parameter_infos: MagicMock) -> None:
+        """Tests get_job_types method."""
+        tasks = [
+            ("job1", "task1", None),
+            ("job1", "task2", None),
+            ("job2", "modality_transformation_settings", "ecephys"),
+        ]
+        mock_get_parameter_infos.return_value = [
+            JobParamInfo(
+                name=f"/param_prefix/v2/{t[0]}/tasks/{t[1]}",
+                job_type=t[0],
+                task_id=t[1],
+                modality=t[2],
+                last_modified=None,
+                version="v2",
+            )
+            for t in tasks
+        ]
+        job_types = get_job_types("v2")
+        mock_get_parameter_infos.assert_called_once_with("v2")
+        assert {"job1", "job2"} == set(job_types)
