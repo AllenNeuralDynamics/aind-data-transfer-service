@@ -3,6 +3,8 @@
 import json
 import logging
 from asyncio import gather
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import List, Optional
 
 from fastapi_cache.decorator import cache
@@ -28,6 +30,32 @@ def _airflow_auth() -> tuple[str, str]:
         settings.aind_airflow_service_user,
         settings.aind_airflow_service_password.get_secret_value(),
     )
+
+
+_client: Optional[AsyncClient] = None
+
+
+@asynccontextmanager
+async def airflow_client_lifespan() -> AsyncIterator[None]:
+    """Open the shared Airflow client for the lifespan of the app."""
+    global _client
+    _client = AsyncClient(auth=_airflow_auth())
+    try:
+        yield
+    finally:
+        await _client.aclose()
+        _client = None
+
+
+def airflow_client() -> AsyncClient:
+    """
+    Get the shared Airflow client.
+
+    Returns
+    -------
+    AsyncClient
+    """
+    return _client
 
 
 @cache(15)
@@ -106,27 +134,27 @@ async def get_airflow_jobs(
     )
     params_dict = json.loads(params.model_dump_json(exclude_none=True))
     # Send request to Airflow to ListDagRuns
-    async with AsyncClient(auth=_airflow_auth()) as async_client:
-        # Fetch initial jobs
-        (total_entries, jobs_list) = await fetch_jobs(
-            client=async_client,
-            url=airflow_url,
-            request_body=params_dict,
-        )
-        # Fetch remaining jobs concurrently
-        tasks = list()
-        offset = params_dict["page_offset"] + params_dict["page_limit"]
-        while offset < total_entries:
-            batch_params = {**params_dict, "page_offset": offset}
-            tasks.append(
-                fetch_jobs(
-                    client=async_client,
-                    url=airflow_url,
-                    request_body=batch_params,
-                )
+    async_client = airflow_client()
+    # Fetch initial jobs
+    (total_entries, jobs_list) = await fetch_jobs(
+        client=async_client,
+        url=airflow_url,
+        request_body=params_dict,
+    )
+    # Fetch remaining jobs concurrently
+    tasks = list()
+    offset = params_dict["page_offset"] + params_dict["page_limit"]
+    while offset < total_entries:
+        batch_params = {**params_dict, "page_offset": offset}
+        tasks.append(
+            fetch_jobs(
+                client=async_client,
+                url=airflow_url,
+                request_body=batch_params,
             )
-            offset += params_dict["page_limit"]
-        batches = await gather(*tasks)
-        for _, jobs_batch in batches:
-            jobs_list.extend(jobs_batch)
+        )
+        offset += params_dict["page_limit"]
+    batches = await gather(*tasks)
+    for _, jobs_batch in batches:
+        jobs_list.extend(jobs_batch)
     return (total_entries, jobs_list)

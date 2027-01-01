@@ -7,14 +7,13 @@ import logging
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
-from httpx import AsyncClient, Timeout
 from openpyxl import load_workbook
 from pydantic import ValidationError
 
 from aind_data_transfer_service_server import (
     __version__ as aind_data_transfer_service_version,
 )
-from aind_data_transfer_service_server.airflow import _airflow_auth, get_airflow_jobs
+from aind_data_transfer_service_server.airflow import airflow_client, get_airflow_jobs
 from aind_data_transfer_service_server.configs.csv_handler import map_csv_row_to_job
 from aind_data_transfer_service_server.configs.job_upload_template import (
     JobUploadTemplate,
@@ -50,6 +49,29 @@ from aind_data_transfer_service_server.parameter_store import get_job_types
 from aind_data_transfer_service_server.settings import settings
 
 _XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+# DAGs whose running jobs are checked for duplicates
+_CURRENT_JOB_DAG_IDS = ["transform_and_upload_v2", "run_list_of_jobs"]
+
+
+async def _get_validation_context(request: Request) -> dict:
+    """
+    Get the job types, project names, and current jobs used to validate jobs.
+
+    Returns
+    -------
+    dict
+    """
+    params = AirflowDagRunsRequestParameters(
+        dag_ids=_CURRENT_JOB_DAG_IDS,
+        states=["running", "queued"],
+    )
+    async with request.app.state.validate_airflow_semaphore:
+        _, current_jobs = await get_airflow_jobs(get_confs=True, **params.model_dump(mode="json"))
+    return {
+        "job_types": await get_job_types("v2"),
+        "project_names": await get_project_names(),
+        "current_jobs": current_jobs,
+    }
 
 
 async def validate_csv(request: Request) -> JSONResponse:
@@ -83,20 +105,7 @@ async def validate_csv(request: Request) -> JSONResponse:
                 xlsx_book.close()
                 data = csv_io.getvalue()
             csv_reader = csv.DictReader(io.StringIO(data))
-            params = AirflowDagRunsRequestParameters(
-                dag_ids=["transform_and_upload_v2", "run_list_of_jobs"],
-                states=["running", "queued"],
-            )
-            airflow_semaphore = request.app.state.validate_airflow_semaphore
-            async with airflow_semaphore:
-                _, current_jobs = await get_airflow_jobs(
-                    get_confs=True, **params.model_dump(mode="json")
-                )
-            context = {
-                "job_types": get_job_types("v2"),
-                "project_names": await get_project_names(),
-                "current_jobs": current_jobs,
-            }
+            context = await _get_validation_context(request)
             for row in csv_reader:
                 if not any(row.values()):
                     continue
@@ -143,20 +152,7 @@ async def validate_json_v2(request: Request) -> JSONResponse:
     content = await request.json()
     try:
         log_submit_job_request(content=content)
-        params = AirflowDagRunsRequestParameters(
-            dag_ids=["transform_and_upload_v2", "run_list_of_jobs"],
-            states=["running", "queued"],
-        )
-        airflow_semaphore = request.app.state.validate_airflow_semaphore
-        async with airflow_semaphore:
-            _, current_jobs = await get_airflow_jobs(
-                get_confs=True, **params.model_dump(mode="json")
-            )
-        context = {
-            "job_types": get_job_types("v2"),
-            "project_names": await get_project_names(),
-            "current_jobs": current_jobs,
-        }
+        context = await _get_validation_context(request)
         with validation_context(context):
             validated_model = SubmitJobRequestV2.model_validate_json(json.dumps(content))
         validated_content = json.loads(
@@ -214,20 +210,7 @@ async def submit_jobs_v2(request: Request) -> JSONResponse:
     content = await request.json()
     try:
         log_submit_job_request(content=content, event_type=EventType.STAGE_START)
-        params = AirflowDagRunsRequestParameters(
-            dag_ids=["transform_and_upload_v2", "run_list_of_jobs"],
-            states=["running", "queued"],
-        )
-        airflow_semaphore = request.app.state.validate_airflow_semaphore
-        async with airflow_semaphore:
-            _, current_jobs = await get_airflow_jobs(
-                get_confs=True, **params.model_dump(mode="json")
-            )
-        context = {
-            "job_types": get_job_types("v2"),
-            "project_names": await get_project_names(),
-            "current_jobs": current_jobs,
-        }
+        context = await _get_validation_context(request)
         with validation_context(context):
             model = SubmitJobRequestV2.model_validate_json(json.dumps(content))
         full_content = json.loads(model.model_dump_json(warnings=False, exclude_none=True))
@@ -238,14 +221,11 @@ async def submit_jobs_v2(request: Request) -> JSONResponse:
                 f"{job.job_type}, {job.s3_prefix} sending to airflow. {job_index} of {total_jobs}."
             )
 
-        async with AsyncClient(
-            auth=_airflow_auth(),
-            timeout=Timeout(120.0),
-        ) as async_client:
-            response = await async_client.post(
-                url=settings.aind_airflow_service_url,
-                json={"conf": full_content},
-            )
+        response = await airflow_client().post(
+            url=settings.aind_airflow_service_url,
+            json={"conf": full_content},
+            timeout=120,
+        )
         response.raise_for_status()
         status_code = response.status_code
         response_json = response.json()
@@ -333,12 +313,12 @@ async def get_tasks_list(request: Request) -> JSONResponse:
         url = settings.aind_airflow_service_jobs_url.strip("/")
         params = AirflowTaskInstancesRequestParameters.from_query_params(request.query_params)
         params_dict = json.loads(params.model_dump_json())
-        async with AsyncClient(auth=_airflow_auth()) as async_client:
-            response_tasks = await async_client.get(
-                url=(f"{url}/{params.dag_id}/dagRuns/{params.dag_run_id}/taskInstances"),
-            )
-            status_code = response_tasks.status_code
-            response_json = response_tasks.json()
+        async_client = airflow_client()
+        response_tasks = await async_client.get(
+            url=(f"{url}/{params.dag_id}/dagRuns/{params.dag_run_id}/taskInstances"),
+        )
+        status_code = response_tasks.status_code
+        response_json = response_tasks.json()
         if status_code == 200:
             task_instances = AirflowTaskInstancesResponse.model_validate_json(
                 json.dumps(response_json)
@@ -391,24 +371,24 @@ async def get_task_logs(request: Request) -> JSONResponse:
         params = AirflowTaskInstanceLogsRequestParameters.from_query_params(request.query_params)
         params_dict = json.loads(params.model_dump_json())
         params_full = dict(params)
-        async with AsyncClient(auth=_airflow_auth()) as async_client:
-            response_logs = await async_client.get(
-                url=(
-                    f"{url}/{params.dag_id}/dagRuns/{params.dag_run_id}"
-                    f"/taskInstances/{params.task_id}/logs/{params.try_number}"
-                ),
-                params=params_dict,
-            )
-            status_code = response_logs.status_code
-            if status_code == 200:
-                message = "Retrieved task logs from airflow"
-                data = {"params": params_full, "logs": response_logs.text}
-            else:
-                message = "Error retrieving task logs from airflow"
-                data = {
-                    "params": params_full,
-                    "errors": [response_logs.json()],
-                }
+        async_client = airflow_client()
+        response_logs = await async_client.get(
+            url=(
+                f"{url}/{params.dag_id}/dagRuns/{params.dag_run_id}"
+                f"/taskInstances/{params.task_id}/logs/{params.try_number}"
+            ),
+            params=params_dict,
+        )
+        status_code = response_logs.status_code
+        if status_code == 200:
+            message = "Retrieved task logs from airflow"
+            data = {"params": params_full, "logs": response_logs.text}
+        else:
+            message = "Error retrieving task logs from airflow"
+            data = {
+                "params": params_full,
+                "errors": [response_logs.json()],
+            }
     except ValidationError as e:
         logging.warning(f"Error validating request parameters: {e}")
         status_code = 406
@@ -474,31 +454,29 @@ async def cancel_job(request: Request) -> JSONResponse:
         partition = request_json.get("partition", "aind")
         airflow_url = settings.aind_airflow_service_jobs_url.strip("/")
         cancel_slurm_jobs_DAG_ID = settings.aind_airflow_service_cancel_jobs_dag_id
-        async with AsyncClient(auth=_airflow_auth()) as async_client:
-            cancel_dag_url = f"{airflow_url}/{dag_id}/dagRuns/{dag_run_id}"
-            cancel_dag_response = await async_client.patch(
-                url=cancel_dag_url, json={"state": "failed"}
-            )
-            cancel_dag_response.raise_for_status()
-            cancel_slurm_jobs_url = f"{airflow_url}/{cancel_slurm_jobs_DAG_ID}/dagRuns"
-            cancel_slurm_jobs_response = await async_client.post(
-                url=cancel_slurm_jobs_url,
-                json={
-                    "conf": {
-                        "dag_run_id": dag_run_id,
-                        "s3_prefix": s3_prefix,
-                        "partition": partition,
-                    }
-                },
-            )
-            cancel_slurm_jobs_response.raise_for_status()
-            return JSONResponse(
-                content={
-                    "message": "Success",
-                    "data": dict(),
-                },
-                status_code=200,
-            )
+        async_client = airflow_client()
+        cancel_dag_url = f"{airflow_url}/{dag_id}/dagRuns/{dag_run_id}"
+        cancel_dag_response = await async_client.patch(url=cancel_dag_url, json={"state": "failed"})
+        cancel_dag_response.raise_for_status()
+        cancel_slurm_jobs_url = f"{airflow_url}/{cancel_slurm_jobs_DAG_ID}/dagRuns"
+        cancel_slurm_jobs_response = await async_client.post(
+            url=cancel_slurm_jobs_url,
+            json={
+                "conf": {
+                    "dag_run_id": dag_run_id,
+                    "s3_prefix": s3_prefix,
+                    "partition": partition,
+                }
+            },
+        )
+        cancel_slurm_jobs_response.raise_for_status()
+        return JSONResponse(
+            content={
+                "message": "Success",
+                "data": dict(),
+            },
+            status_code=200,
+        )
     except Exception as e:
         logging.exception(e, exc_info=True)
         return JSONResponse(

@@ -33,6 +33,6 @@ class TestParameterStore:
             )
             for t in tasks
         ]
-        job_types = get_job_types("v2")
+        job_types = await get_job_types("v2")
         mock_get_parameter_infos.assert_called_once_with("v2")
         assert {"job1", "job2"} == set(job_types)
