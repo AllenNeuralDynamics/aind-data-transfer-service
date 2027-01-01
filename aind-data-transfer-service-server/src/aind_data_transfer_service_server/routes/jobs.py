@@ -183,19 +183,6 @@ async def validate_json_v2(request: Request) -> JSONResponse:
                 },
             },
         )
-    except Exception as e:
-        logging.exception(e, exc_info=True)
-        return JSONResponse(
-            status_code=500,
-            content={
-                "message": "There was an internal server error",
-                "data": {
-                    "version": aind_data_transfer_service_version,
-                    "model_json": content,
-                    "errors": str(e.args),
-                },
-            },
-        )
 
 
 async def submit_jobs_v2(request: Request) -> JSONResponse:
@@ -247,16 +234,9 @@ async def submit_jobs_v2(request: Request) -> JSONResponse:
                 "data": {"responses": [], "errors": e.json()},
             },
         )
-    except Exception as e:
-        logging.exception(e, exc_info=True)
+    except Exception:
         log_submit_job_request(content=content, event_type=EventType.STAGE_FAILURE)
-        return JSONResponse(
-            status_code=500,
-            content={
-                "message": "There was an internal server error",
-                "data": {"responses": [], "errors": str(e.args)},
-            },
-        )
+        raise
 
 
 async def get_job_status_list(request: Request) -> JSONResponse:
@@ -287,11 +267,6 @@ async def get_job_status_list(request: Request) -> JSONResponse:
         status_code = 406
         message = "Error validating request parameters"
         data = {"errors": json.loads(e.json())}
-    except Exception as e:
-        logging.exception(e, exc_info=True)
-        status_code = 500
-        message = "Unable to retrieve job status list from airflow"
-        data = {"errors": [f"{e.__class__.__name__}{e.args}"]}
     return JSONResponse(
         status_code=status_code,
         content={
@@ -344,11 +319,6 @@ async def get_tasks_list(request: Request) -> JSONResponse:
         status_code = 406
         message = "Error validating request parameters"
         data = {"errors": json.loads(e.json())}
-    except Exception as e:
-        logging.exception(e, exc_info=True)
-        status_code = 500
-        message = "Unable to retrieve job tasks list from airflow"
-        data = {"errors": [f"{e.__class__.__name__}{e.args}"]}
     return JSONResponse(
         status_code=status_code,
         content={
@@ -394,11 +364,6 @@ async def get_task_logs(request: Request) -> JSONResponse:
         status_code = 406
         message = "Error validating request parameters"
         data = {"errors": json.loads(e.json())}
-    except Exception as e:
-        logging.exception(e, exc_info=True)
-        status_code = 500
-        message = "Unable to retrieve task logs from airflow"
-        data = {"errors": [f"{e.__class__.__name__}{e.args}"]}
     return JSONResponse(
         status_code=status_code,
         content={
@@ -416,25 +381,13 @@ async def download_job_template(_: Request) -> Response:
     -------
     Response
     """
-    try:
-        xl_io = JobUploadTemplate.create_excel_sheet_filestream()
-        return StreamingResponse(
-            io.BytesIO(xl_io.getvalue()),
-            media_type=_XLSX_MEDIA_TYPE,
-            headers={
-                "Content-Disposition": (f"attachment; filename={JobUploadTemplate.FILE_NAME}")
-            },
-            status_code=200,
-        )
-    except Exception as e:
-        logging.exception(e, exc_info=True)
-        return JSONResponse(
-            content={
-                "message": "Error creating job template",
-                "data": {"error": f"{e.__class__.__name__}{e.args}"},
-            },
-            status_code=500,
-        )
+    xl_io = JobUploadTemplate.create_excel_sheet_filestream()
+    return StreamingResponse(
+        io.BytesIO(xl_io.getvalue()),
+        media_type=_XLSX_MEDIA_TYPE,
+        headers={"Content-Disposition": (f"attachment; filename={JobUploadTemplate.FILE_NAME}")},
+        status_code=200,
+    )
 
 
 async def cancel_job(request: Request) -> JSONResponse:
@@ -447,45 +400,35 @@ async def cancel_job(request: Request) -> JSONResponse:
     """
     request_json = await request.json()
     logging.info(f"Received request to cancel job: {request_json}")
-    try:
-        dag_run_id = request_json["dag_run_id"]
-        dag_id = request_json["dag_id"]
-        s3_prefix = request_json["s3_prefix"]
-        partition = request_json.get("partition", "aind")
-        airflow_url = settings.aind_airflow_service_jobs_url.strip("/")
-        cancel_slurm_jobs_DAG_ID = settings.aind_airflow_service_cancel_jobs_dag_id
-        async_client = airflow_client()
-        cancel_dag_url = f"{airflow_url}/{dag_id}/dagRuns/{dag_run_id}"
-        cancel_dag_response = await async_client.patch(url=cancel_dag_url, json={"state": "failed"})
-        cancel_dag_response.raise_for_status()
-        cancel_slurm_jobs_url = f"{airflow_url}/{cancel_slurm_jobs_DAG_ID}/dagRuns"
-        cancel_slurm_jobs_response = await async_client.post(
-            url=cancel_slurm_jobs_url,
-            json={
-                "conf": {
-                    "dag_run_id": dag_run_id,
-                    "s3_prefix": s3_prefix,
-                    "partition": partition,
-                }
-            },
-        )
-        cancel_slurm_jobs_response.raise_for_status()
-        return JSONResponse(
-            content={
-                "message": "Success",
-                "data": dict(),
-            },
-            status_code=200,
-        )
-    except Exception as e:
-        logging.exception(e, exc_info=True)
-        return JSONResponse(
-            content={
-                "message": "Error canceling job.",
-                "data": {"error": str(e)},
-            },
-            status_code=500,
-        )
+    dag_run_id = request_json["dag_run_id"]
+    dag_id = request_json["dag_id"]
+    s3_prefix = request_json["s3_prefix"]
+    partition = request_json.get("partition", "aind")
+    airflow_url = settings.aind_airflow_service_jobs_url.strip("/")
+    cancel_slurm_jobs_DAG_ID = settings.aind_airflow_service_cancel_jobs_dag_id
+    async_client = airflow_client()
+    cancel_dag_url = f"{airflow_url}/{dag_id}/dagRuns/{dag_run_id}"
+    cancel_dag_response = await async_client.patch(url=cancel_dag_url, json={"state": "failed"})
+    cancel_dag_response.raise_for_status()
+    cancel_slurm_jobs_url = f"{airflow_url}/{cancel_slurm_jobs_DAG_ID}/dagRuns"
+    cancel_slurm_jobs_response = await async_client.post(
+        url=cancel_slurm_jobs_url,
+        json={
+            "conf": {
+                "dag_run_id": dag_run_id,
+                "s3_prefix": s3_prefix,
+                "partition": partition,
+            }
+        },
+    )
+    cancel_slurm_jobs_response.raise_for_status()
+    return JSONResponse(
+        content={
+            "message": "Success",
+            "data": dict(),
+        },
+        status_code=200,
+    )
 
 
 router = APIRouter()

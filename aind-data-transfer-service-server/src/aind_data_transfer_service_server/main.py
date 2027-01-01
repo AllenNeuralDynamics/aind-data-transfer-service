@@ -11,11 +11,13 @@ from fastapi_cache import FastAPICache
 from fastapi_cache.backends.inmemory import InMemoryBackend
 from fastapi_cache.backends.redis import RedisBackend
 from redis.asyncio import from_url  # noqa
+from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.routing import Route
 
 from aind_data_transfer_service_server import __version__ as service_version
 from aind_data_transfer_service_server.airflow import airflow_client_lifespan
+from aind_data_transfer_service_server.errors import internal_error_middleware
 from aind_data_transfer_service_server.models.api import (
     CancelJobRequest,
 )
@@ -107,6 +109,8 @@ def custom_openapi() -> dict:
 
 app.openapi = custom_openapi
 
+# Added first so it runs inside CORS and its responses get CORS headers
+app.add_middleware(BaseHTTPMiddleware, dispatch=internal_error_middleware)
 # noinspection PyTypeChecker
 app.add_middleware(
     CORSMiddleware,

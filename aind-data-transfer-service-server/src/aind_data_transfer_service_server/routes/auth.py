@@ -2,7 +2,7 @@
 
 from authlib.integrations.starlette_client import OAuth
 from fastapi import Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import Response
 from starlette.responses import RedirectResponse
 
 from aind_data_transfer_service_server.settings import settings
@@ -64,20 +64,16 @@ async def auth(request: Request) -> Response:
     Returns
     -------
     Response
-    """  # noqa: DOC501 - the ValueError is caught below
+
+    Raises
+    ------
+    ValueError
+      If the access token has no user info.
+    """
     oauth = set_oauth()
-    try:
-        token = await oauth.azure.authorize_access_token(request)
-        user = token.get("userinfo")
-        if not user:
-            raise ValueError("User info not found in access token.")
-        request.session["user"] = dict(user)
-    except Exception as error:
-        return JSONResponse(
-            content={
-                "message": "Error Logging In",
-                "data": {"error": f"{error.__class__.__name__}{error.args}"},
-            },
-            status_code=500,
-        )
+    token = await oauth.azure.authorize_access_token(request)
+    user = token.get("userinfo")
+    if not user:
+        raise ValueError("User info not found in access token.")
+    request.session["user"] = dict(user)
     return RedirectResponse(url="/admin")

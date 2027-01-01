@@ -19,6 +19,7 @@ from aind_data_transfer_service_server import (
 from aind_data_transfer_service_server.configs.job_upload_template import (
     JobUploadTemplate,
 )
+from aind_data_transfer_service_server.errors import INTERNAL_ERROR_CONTENT
 from aind_data_transfer_service_server.models.api import (
     CancelJobResponse,
     ErrorResponse,
@@ -257,10 +258,9 @@ class TestJobs:
         """Tests get_job_status_list when there is an error sending request."""
         mock_post.side_effect = Exception("mock error")
         response = client.get("/api/v1/get_job_status_list")
-        response_content = response.json()
         assert response.status_code == 500
-        assert response_content["message"] == "Unable to retrieve job status list from airflow"
-        assert 2 == len(caplog.messages)
+        assert response.json() == INTERNAL_ERROR_CONTENT
+        assert "mock error" in caplog.text
         mock_post.assert_called_once()
         assert mock_post.call_args_list[0][0][0] == "airflow_jobs_url/~/dagRuns/list"
 
@@ -536,10 +536,9 @@ class TestJobs:
                 "dag_run_id": "mock_dag_run_id",
             },
         )
-        response_content = response.json()
         assert response.status_code == 500
-        assert response_content["message"] == "Unable to retrieve job tasks list from airflow"
-        assert 1 == len(caplog.messages)
+        assert response.json() == INTERNAL_ERROR_CONTENT
+        assert "mock error" in caplog.text
 
     @patch("httpx.AsyncClient.get")
     async def test_get_task_logs_query_params(
@@ -616,10 +615,9 @@ class TestJobs:
                 "map_index": -1,
             },
         )
-        response_content = response.json()
         assert response.status_code == 500
-        assert response_content["message"] == "Unable to retrieve task logs from airflow"
-        assert 1 == len(caplog.messages)
+        assert response.json() == INTERNAL_ERROR_CONTENT
+        assert "mock error" in caplog.text
 
     async def test_download_job_template(
         self, client: TestClient, caplog: pytest.LogCaptureFixture
@@ -650,13 +648,9 @@ class TestJobs:
         )
 
         response = client.get("/api/job_upload_template")
-        expected_response = {
-            "message": "Error creating job template",
-            "data": {"error": "Exception('mock invalid job template',)"},
-        }
         assert 500 == response.status_code
-        assert expected_response == response.json()
-        assert 1 == len(caplog.messages)
+        assert INTERNAL_ERROR_CONTENT == response.json()
+        assert "mock invalid job template" in caplog.text
 
     @patch("aind_data_transfer_service_server.routes.jobs.get_airflow_jobs")
     @patch("aind_data_transfer_service_server.routes.jobs.get_job_types")
@@ -1128,10 +1122,7 @@ class TestJobs:
         )
         response_json = response.json()
         assert 500 == response.status_code
-        assert "There was an internal server error" == response_json["message"]
-        assert {"foo": "bar"} == response_json["data"]["model_json"]
-        assert "('Unknown error',)" == response_json["data"]["errors"]
-        assert aind_data_transfer_service_version == response_json["data"]["version"]
+        assert INTERNAL_ERROR_CONTENT == response_json
         mock_model_validate_json.assert_called()
         assert "Unknown error" in caplog.text
         mock_get_airflow_jobs.assert_called_once()
@@ -1205,7 +1196,7 @@ class TestJobs:
         cancel_job_response = client.post(url="/api/v2/cancel_job", json=request_json)
         ErrorResponse.model_validate(cancel_job_response.json())
         assert 500 == cancel_job_response.status_code
-        assert "Error canceling job." == cancel_job_response.json()["message"]
+        assert INTERNAL_ERROR_CONTENT == cancel_job_response.json()
         mock_patch.assert_called_with(
             url=(
                 "airflow_jobs_url/transform_and_upload_v2/dagRuns/"

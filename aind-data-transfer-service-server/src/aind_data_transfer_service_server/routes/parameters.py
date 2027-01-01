@@ -4,7 +4,6 @@ import asyncio
 import json
 import logging
 
-from botocore.exceptions import ClientError
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
@@ -69,24 +68,14 @@ def get_parameter_v2(request: Request) -> JSONResponse:
         modality=modality,
         version="v2",
     )
-    try:
-        param_value = get_parameter_value(param_name)
-        return JSONResponse(
-            content={
-                "message": f"Retrieved parameter for {param_name}",
-                "data": param_value,
-            },
-            status_code=200,
-        )
-    except ClientError as e:
-        logging.exception(e, exc_info=True)
-        return JSONResponse(
-            content={
-                "message": f"Error retrieving parameter {param_name}",
-                "data": {"error": f"{e.__class__.__name__}{e.args}"},
-            },
-            status_code=500,
-        )
+    param_value = get_parameter_value(param_name)
+    return JSONResponse(
+        content={
+            "message": f"Retrieved parameter for {param_name}",
+            "data": param_value,
+        },
+        status_code=200,
+    )
 
 
 async def put_parameter(request: Request) -> JSONResponse:
@@ -146,15 +135,6 @@ async def put_parameter(request: Request) -> JSONResponse:
                 "data": {"errors": json.loads(error.json())},
             },
             status_code=400,
-        )
-    except Exception as e:
-        logging.exception(e, exc_info=True)
-        return JSONResponse(
-            content={
-                "message": f"Error setting parameter {param_name}",
-                "data": {"error": f"{e.__class__.__name__}{e.args}"},
-            },
-            status_code=500,
         )
 
 
