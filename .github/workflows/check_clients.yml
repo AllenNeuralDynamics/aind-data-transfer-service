@@ -1,0 +1,28 @@
+name: Check client generation
+
+on:
+  pull_request:
+    branches:
+      - dev
+      - main
+
+jobs:
+  generate_clients:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+    - name: Set up Python 3.10
+      uses: astral-sh/setup-uv@v7
+      with:
+        python-version: "3.10"
+    - name: Generate clients
+      run: scripts/generate_clients.sh
+    - name: Install and import clients
+      run: |
+        uv venv /tmp/clients
+        uv pip install -p /tmp/clients ./aind-data-transfer-service-client ./aind-data-transfer-service-async-client
+        /tmp/clients/bin/python -c "
+        from aind_data_transfer_service_client import DefaultApi, SubmitJobRequestV2
+        from aind_data_transfer_service_async_client import DefaultApi as AsyncDefaultApi
+        print('Generated clients import')
+        "

@@ -140,3 +140,6 @@ dmypy.json
 
 # VSCode
 .vscode/
+
+# Written by scripts/generate_openapi.py
+openapi.json
