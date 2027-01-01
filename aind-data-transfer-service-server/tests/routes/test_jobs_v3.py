@@ -16,7 +16,6 @@ from aind_data_transfer_service_server.models.api import (
 )
 
 JOBS_V3 = "aind_data_transfer_service_server.routes.jobs_v3"
-ENABLE_V3 = "aind_data_transfer_service_server.settings.settings.enable_v3_submissions"
 DATA_ROOT = "/allen/aind/scratch/876201_2026-10-24T000534Z"
 REQUEST = {
     "user_email": "user@example.org",
@@ -97,18 +96,6 @@ class TestJobsV3:
         assert "transform_and_upload_v3" in dag_ids
 
     @patch("httpx2.AsyncClient.post")
-    async def test_submit_jobs_v3_turned_off(
-        self, mock_post: MagicMock, mock_context: dict, client: TestClient
-    ) -> None:
-        """Tests submissions return 403 when v3 is turned off."""
-        response = client.post("/api/v3/submit_jobs", json=REQUEST)
-        assert 403 == response.status_code
-        ErrorResponse.model_validate(response.json())
-        assert "v3 submissions are turned off" in response.json()["message"]
-        mock_post.assert_not_called()
-
-    @patch(ENABLE_V3, True)
-    @patch("httpx2.AsyncClient.post")
     async def test_submit_jobs_v3(
         self,
         mock_post: MagicMock,
@@ -131,7 +118,6 @@ class TestJobsV3:
         events = [r.event_type for r in caplog.records if hasattr(r, "event_type")]
         assert ["stage_start", "stage_complete"] == events
 
-    @patch(ENABLE_V3, True)
     @patch("httpx2.AsyncClient.post")
     async def test_submit_jobs_v3_invalid(
         self,
@@ -154,7 +140,6 @@ class TestJobsV3:
         events = [r.event_type for r in caplog.records if hasattr(r, "event_type")]
         assert ["stage_start", "stage_failure"] == events
 
-    @patch(ENABLE_V3, True)
     @patch("httpx2.AsyncClient.post")
     async def test_submit_jobs_v3_airflow_error(
         self,
@@ -171,8 +156,11 @@ class TestJobsV3:
         events = [r.event_type for r in caplog.records if hasattr(r, "event_type")]
         assert ["stage_start", "stage_failure"] == events
 
-    async def test_validate_csv_v3(self, mock_context: dict, client: TestClient) -> None:
-        """Tests rows are validated as v3 jobs when transfer_version is v3."""
+    @pytest.mark.parametrize("form", [{}, {"transfer_version": " v3 "}])
+    async def test_validate_csv_v3(
+        self, form: dict, mock_context: dict, client: TestClient
+    ) -> None:
+        """Tests files with a data_root column, or transfer_version v3, are v3 jobs."""
         mock_context["step_presets"].return_value = {"processing": ["ephys"]}
         csv_text = "\n".join([
             "job_type,data_root,modalities,processing.ecephys.step_preset",
@@ -183,7 +171,7 @@ class TestJobsV3:
         response = client.post(
             "/api/v3/validate_csv",
             files={"file": ("jobs.csv", csv_text.encode())},
-            data={"transfer_version": " v3 "},
+            data=form,
         )
         assert 200 == response.status_code
         ValidateCsvV3Response.model_validate(response.json())
@@ -205,7 +193,7 @@ class TestJobsV3:
     async def test_validate_csv_v3_v2_rows(
         self, mock_v2_context: AsyncMock, form: dict, mock_context: dict, client: TestClient
     ) -> None:
-        """Tests rows are validated as v2 jobs when transfer_version is v2 or not set."""
+        """Tests files without a data_root column, or transfer_version v2, are v2 jobs."""
         response = client.post(
             "/api/v3/validate_csv", files={"file": ("jobs.csv", V2_CSV.encode())}, data=form
         )

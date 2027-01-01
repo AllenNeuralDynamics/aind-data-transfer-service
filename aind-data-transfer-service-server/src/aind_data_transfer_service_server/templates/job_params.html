@@ -33,6 +33,13 @@
         <h4 class="mb-2">
             <span>Job Parameters</span>
         </h4>
+        <div class="mb-2">
+            <label for="param-version-select" class="form-label mb-0">Version:</label>
+            <select id="param-version-select" class="form-select form-select-sm d-inline-block w-auto">
+                <option value="v2" selected>v2</option>
+                <option value="v3">v3</option>
+            </select>
+        </div>
         <!-- button and modal for adding new parameters-->
         {% if user_signed_in %}
         <div class="mb-2">
@@ -43,6 +50,7 @@
         {% endif %}
         <!-- job params table -->
         <div>
+            <div id="v2-params-section">
             <table id="job-params-table" class="display compact table table-bordered table-sm" style="font-size: small">
                 <thead>
                     <tr>
@@ -54,6 +62,21 @@
                     </tr>
                 </thead>
             </table>
+            </div>
+            <!-- v3 job params table, shown when v3 is selected -->
+            <div id="v3-params-section" style="display:none;">
+            <table id="job-params-table-v3" class="display compact table table-bordered table-sm" style="font-size: small">
+                <thead>
+                    <tr>
+                        <th>Job Type</th>
+                        <th>Task ID</th>
+                        <th>Modality</th>
+                        <th>Parameter Name</th>
+                        <th>Last Modified</th>
+                    </tr>
+                </thead>
+            </table>
+            </div>
             <!-- modal for displaying param value as json -->
             <!-- if user is signed in, the textarea will be editable and the footer will display the Submit button -->
             <div class="modal fade" id="param-modal" tabindex="-1" aria-labelledby="param-modal-label" aria-hidden="true">
@@ -108,13 +131,128 @@
                 </div>
             </div>
         </div>
+        <!-- v3 step presets table and modal, shown when v3 is selected -->
+        <div id="step-presets-section" style="display:none;">
+        <h4 class="mt-4 mb-2">
+            <span>Step Presets (v3)</span>
+        </h4>
+        {% if user_signed_in %}
+        <div class="mb-2">
+            <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#preset-modal" data-bs-action="new">
+                <i class="bi bi-plus-circle"></i> Add New Step Preset
+            </button>
+        </div>
+        {% endif %}
+        <div>
+            <table id="step-presets-table" class="display compact table table-bordered table-sm" style="font-size: small">
+                <thead>
+                    <tr>
+                        <th>Step</th>
+                        <th>Preset</th>
+                        <th>Parameter Name</th>
+                        <th>Last Modified</th>
+                    </tr>
+                </thead>
+            </table>
+            <div class="modal fade" id="preset-modal" tabindex="-1" aria-labelledby="preset-modal-label" aria-hidden="true">
+                <div class="modal-dialog modal-xl">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="preset-modal-label"></h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="row mb-2" id="preset-modal-inputs" style="display:none;">
+                                <div class="col-md-4">
+                                    <label for="preset-modal-step-select" class="form-label">Step</label>
+                                    <select id="preset-modal-step-select" class="form-select form-select-sm">
+                                        <option value="">Select Step</option>
+                                        {% for step in steps %}
+                                        <option value="{{ step }}">{{ step }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="preset-modal-preset-input" class="form-label">Preset</label>
+                                    <input type="text" id="preset-modal-preset-input" class="form-control form-control-sm" placeholder="Enter new Preset" />
+                                </div>
+                            </div>
+                            <textarea
+                                id="preset-modal-content" class="bg-light form-control form-control-sm font-monospace" rows="15"
+                                placeholder='{"skip_task": false}' {% if not user_signed_in %}readonly{% endif %}
+                            ></textarea>
+                        </div>
+                        {% if user_signed_in %}
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            <button type="button" class="btn btn-primary" id="preset-modal-submit-btn">Submit</button>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        </div>
     </div>
     <script>
-        const MODALITY_TASKS = {{ modality_tasks | tojson }}; // from Jinja context
+        const MODALITY_TASKS_BY_VERSION = {{ modality_tasks | tojson }}; // from Jinja context
         const DEFAULT_VERSION = "{{ default_version }}";
         const MODAL_ID = 'param-modal';
+        const PRESET_MODAL_ID = 'preset-modal';
+        const TABLE_IDS = {"v2": "job-params-table", "v3": "job-params-table-v3"};
+        let currentVersion = DEFAULT_VERSION;
+        let MODALITY_TASKS = MODALITY_TASKS_BY_VERSION[currentVersion];
         $(document).ready(function() {
-            createJobParamsTable();
+            createJobParamsTable(DEFAULT_VERSION);
+            $('#param-version-select').on('change', function() {
+                currentVersion = $(this).val();
+                MODALITY_TASKS = MODALITY_TASKS_BY_VERSION[currentVersion];
+                const isV3 = currentVersion === 'v3';
+                $('#v2-params-section').toggle(!isV3);
+                $('#v3-params-section, #step-presets-section').toggle(isV3);
+                // v3 tables are created the first time v3 is selected
+                if (isV3 && !$.fn.dataTable.isDataTable('#job-params-table-v3')) {
+                    createJobParamsTable('v3');
+                    createStepPresetsTable();
+                }
+            });
+            // Event listeners for the step preset modal
+            $(`#${PRESET_MODAL_ID}`).on('show.bs.modal', function(event) {
+                const eventTarget = $(event.relatedTarget);
+                const action = eventTarget.data('bs-action');
+                const modal = $(`#${PRESET_MODAL_ID}`);
+                modal.data('bs-action', action);
+                const isNew = action === 'new';
+                modal.find(`#${PRESET_MODAL_ID}-label`).text(isNew ? 'Add New Step Preset' : eventTarget.data('bs-param-name'));
+                modal.find(`#${PRESET_MODAL_ID}-inputs`).toggle(isNew);
+                modal.data('bs-url', isNew ? null : getStepPresetUrl(eventTarget.data('bs-step'), eventTarget.data('bs-preset')));
+                if (!isNew) {
+                    loadParameterValue(modal.data('bs-url'), PRESET_MODAL_ID);
+                }
+            });
+            $(`#${PRESET_MODAL_ID}`).on('hidden.bs.modal', function() {
+                $(`#${PRESET_MODAL_ID}`).find('input, select, textarea').val('');
+            });
+            $(`#${PRESET_MODAL_ID}`).on('click', `#${PRESET_MODAL_ID}-submit-btn`, function() {
+                const modal = $(`#${PRESET_MODAL_ID}`);
+                let url = modal.data('bs-url');
+                if (modal.data('bs-action') === 'new') {
+                    const step = modal.find(`#${PRESET_MODAL_ID}-step-select`).val();
+                    const preset = modal.find(`#${PRESET_MODAL_ID}-preset-input`).val()?.trim() || '';
+                    if (!step || !preset || preset.includes(' ') || preset.includes('/')) {
+                        alert('Select a Step, and enter a Preset without spaces or slashes');
+                        return;
+                    }
+                    const exists = $('#step-presets-table').DataTable().rows().data().toArray()
+                        .some(row => row.step === step && row.preset === preset);
+                    if (exists) {
+                        alert(`Step preset ${step}/${preset} already exists. To edit, click on it in the Step Presets table.`);
+                        return;
+                    }
+                    url = getStepPresetUrl(step, preset);
+                }
+                submitParameterValue(url, modal.find(`#${PRESET_MODAL_ID}-content`).val(), PRESET_MODAL_ID);
+            });
             // Event listeners for modal to display/edit params
             $(`#${MODAL_ID}`).on('show.bs.modal', function(event) {
                 // Add New Parameter: set label and dropdown options
@@ -125,7 +263,7 @@
                 modal.data('bs-action', action); // save action type
                 const isNew = action === 'new';
                 modal.find(`#${MODAL_ID}-label`).text(isNew ? 'Add New Parameter' : eventTarget.data('bs-param-name'));
-                modal.find(`#${MODAL_ID}-version`).text(DEFAULT_VERSION).toggle(isNew);
+                modal.find(`#${MODAL_ID}-version`).text(currentVersion).toggle(isNew);
                 modal.find(`#${MODAL_ID}-dropdowns`).toggle(isNew);
                 if (isNew) {
                     ['Job Type', 'Task ID'].forEach(field => {
@@ -150,7 +288,7 @@
                 const action = modal.data('bs-action');
                 let url;
                 if (action === "new") {
-                    const version = DEFAULT_VERSION;
+                    const version = currentVersion;
                     const jobType = getValidatedInputValue('Job Type', modal);
                     const taskId = getValidatedInputValue('Task ID', modal);
                     const modality = MODALITY_TASKS.includes(taskId) ? getValidatedInputValue('Modality', modal) : null;
@@ -176,10 +314,10 @@
             });
         });
         // Create DataTable for job params table
-        function createJobParamsTable() {
-            $('#job-params-table').DataTable({
+        function createJobParamsTable(version) {
+            $(`#${TABLE_IDS[version]}`).DataTable({
                 ajax: {
-                    url: "/api/{{default_version}}/parameters",
+                    url: `/api/${version}/parameters`,
                     dataSrc: 'data'
                 },
                 processing: true,
@@ -222,6 +360,41 @@
                 },
             });
         }
+        // Create DataTable for step presets table
+        function createStepPresetsTable() {
+            $('#step-presets-table').DataTable({
+                ajax: { url: '/api/v3/step_presets', dataSrc: 'data' },
+                processing: true,
+                columns: [
+                    { data: 'step' },
+                    { data: 'preset' },
+                    { data: 'name', render: renderStepPresetButton },
+                    { data: 'last_modified', render: renderDatetime },
+                ],
+                order: [[0, 'asc'], [1, 'asc']],
+                pageLength: 25,
+                language: { entries: { _: "step presets", 1: "step preset" } },
+            });
+        }
+        function renderStepPresetButton(data, type, row) {
+            if (type == 'display') {
+                return (
+                    `<button type="button" class="btn btn-link btn-sm"
+                        data-bs-toggle="modal"
+                        data-bs-target="#${PRESET_MODAL_ID}"
+                        data-bs-action="edit"
+                        data-bs-param-name=${data}
+                        data-bs-step=${row.step}
+                        data-bs-preset=${row.preset}
+                    >${data}
+                    </button>`
+                );
+            }
+            return data;
+        }
+        function getStepPresetUrl(step, preset) {
+            return `/api/v3/step_presets/${step}/${preset}`;
+        }
         function renderDatetime(data, type, row) {
             return (type === 'display') ? moment.utc(data).local().format('YYYY-MM-DD h:mm:ss a') : data;
         }
@@ -249,26 +422,26 @@
         }
         function getParamUrlFromParamName(paramName) {
             const match = paramName.match(/job_types\/(v\d+)?\/?(.*)/);
-            const version = match && match[1] ? match[1] : DEFAULT_VERSION;
+            const version = match && match[1] ? match[1] : currentVersion;
             const cleanedParamName = match ? match[2] : paramName;
             return `/api/${version}/parameters/job_types/${cleanedParamName}`;
         }
-        function loadParameterValue(paramUrl) {
-            const modal = $(`#${MODAL_ID}`);
+        function loadParameterValue(paramUrl, modalId = MODAL_ID) {
+            const modal = $(`#${modalId}`);
             $.ajax({
                 url: paramUrl,
                 type: 'GET',
                 success: function (response) {
                     jsonStr = JSON.stringify(response.data, null, 3);
-                    modal.find(`#${MODAL_ID}-content`).val(jsonStr);
+                    modal.find(`#${modalId}-content`).val(jsonStr);
                 },
                 error: function (xhr, status, error) {
                     console.error(`Error fetching ${paramUrl}: ${error}`);
-                    modal.find(`#${MODAL_ID}-content`).val(error);
+                    modal.find(`#${modalId}-content`).val(error);
                 }
             });
         }
-        function submitParameterValue(paramUrl, paramValue) {
+        function submitParameterValue(paramUrl, paramValue, modalId = MODAL_ID) {
             try {
                 JSON.parse(paramValue);
             } catch (e) {
@@ -283,7 +456,10 @@
                 success: function (response) {
                     alert('Parameter updated successfully');
                     // reload the content to verify and reformat changes
-                    loadParameterValue(paramUrl);
+                    loadParameterValue(paramUrl, modalId);
+                    if (modalId === PRESET_MODAL_ID) {
+                        $('#step-presets-table').DataTable().ajax.reload();
+                    }
                 },
                 error: function (xhr, status, error) {
                     var msg = `Error submitting parameter: ${error}`;
@@ -307,12 +483,11 @@
         function handleExistingParam() {
             let exists = false;
             const modal = $(`#${MODAL_ID}`);
-            const version = DEFAULT_VERSION
             const jobType = getInputValues('Job Type', modal).input;
             const taskId = getInputValues('Task ID', modal).input;
             const modality = MODALITY_TASKS.includes(taskId) ? getInputValues('Modality', modal).input : null;
             if (jobType && taskId && (!MODALITY_TASKS.includes(taskId) || modality)) {
-                const table = $('#job-params-table').DataTable();
+                const table = currentParamsTable();
                 const searchStr = `/${jobType}/tasks/${taskId}` + (modality ? `/${modality}` : '');
                 exists = table.column('Parameter Name:title').data().toArray().some(val => val.endsWith(searchStr));
             }
@@ -337,8 +512,11 @@
             }
         }
         // Helper methods to get current values
+        function currentParamsTable() {
+            return $(`#${TABLE_IDS[currentVersion]}`).DataTable();
+        }
         function getUniqueColumnValues(columnTitle) {
-            return Array.from(new Set($('#job-params-table').DataTable().column(`${columnTitle}:title`).data().toArray()));
+            return Array.from(new Set(currentParamsTable().column(`${columnTitle}:title`).data().toArray()));
         }
         function getInputValues(inputField, modal) {
             const selector = `#${MODAL_ID}-${inputField.toLowerCase().replace(' ', '-')}`;

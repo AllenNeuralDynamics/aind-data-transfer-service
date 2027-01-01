@@ -19,7 +19,6 @@ from aind_data_transfer_service_server.configs.csv_handler import (
 from aind_data_transfer_service_server.configs.job_upload_template import JobUploadTemplateV3
 from aind_data_transfer_service_server.log_handler import EventType, log_submit_job_request_v3
 from aind_data_transfer_service_server.models.api import (
-    ErrorResponse,
     SubmitJobsResponse,
     ValidateCsvV3Response,
     ValidateJsonResponse,
@@ -49,8 +48,10 @@ _CSV_FILE_BODY_V3 = {
                         "transfer_version": {
                             "type": "string",
                             "enum": ["v2", "v3"],
-                            "default": "v2",
-                            "description": "Version of the jobs in the file.",
+                            "description": (
+                                "Version of the jobs in the file. If not set, files with a "
+                                "data_root column are v3 and other files are v2."
+                            ),
                         },
                     },
                     "required": ["file"],
@@ -59,7 +60,6 @@ _CSV_FILE_BODY_V3 = {
         },
     }
 }
-_V3_DISABLED_MESSAGE = "v3 submissions are turned off. Use validate_json to check requests."
 
 
 async def _get_validation_context_v3(request: Request) -> dict:
@@ -162,8 +162,8 @@ async def validate_csv_v3(request: Request) -> JSONResponse:
     """
     Validate a csv or xlsx file of v2 or v3 jobs. Return parsed contents as json.
 
-    The transfer_version form field sets whether the rows are v2 or v3 jobs, and
-    defaults to v2.
+    The transfer_version form field sets whether the rows are v2 or v3 jobs. If it isn't
+    set, files with a data_root column are v3 and other files are v2.
 
     Returns
     -------
@@ -174,14 +174,16 @@ async def validate_csv_v3(request: Request) -> JSONResponse:
         version = None
         jobs = []
         errors = []
-        transfer_version = str(form.get("transfer_version") or "v2").strip()
+        transfer_version = str(form.get("transfer_version") or "").strip()
         if not form["file"].filename.endswith((".csv", ".xlsx")):
             errors.append("Invalid input file type")
-        elif transfer_version not in ["v2", "v3"]:
+        elif transfer_version not in ["", "v2", "v3"]:
             errors.append(f"transfer_version must be v2 or v3, not {transfer_version}")
         else:
-            version = transfer_version
             csv_reader = read_csv_file(form["file"].filename, await form["file"].read())
+            # v3 jobs require data_root, which v2 jobs don't have
+            headers = [str(h).strip() for h in csv_reader.fieldnames or []]
+            version = transfer_version or ("v3" if "data_root" in headers else "v2")
             to_json = await _get_csv_row_mapper(request, version)
             for row in csv_reader:
                 if not any(row.values()):
@@ -221,11 +223,6 @@ async def submit_jobs_v3(request: Request) -> JSONResponse:
     JSONResponse
     """
     logging.info("Received request to submit jobs v3")
-    if not settings.enable_v3_submissions:
-        return JSONResponse(
-            status_code=403,
-            content={"message": _V3_DISABLED_MESSAGE, "data": {"errors": [_V3_DISABLED_MESSAGE]}},
-        )
     content = await request.json()
     log_submit_job_request_v3(content=content, event_type=EventType.STAGE_START)
     try:
@@ -274,11 +271,7 @@ router.add_api_route(
     submit_jobs_v3,
     methods=["POST"],
     operation_id="submit_jobs_v3",
-    responses={
-        200: {"model": SubmitJobsResponse},
-        403: {"model": ErrorResponse, "description": "v3 submissions are turned off"},
-        **_ERRORS,
-    },
+    responses={200: {"model": SubmitJobsResponse}, **_ERRORS},
     openapi_extra=_json_body(_ref(SubmitJobRequestV3)),
 )
 router.add_api_route(

@@ -3,7 +3,7 @@
     <a href="/">Submit Jobs</a> |
     <a href="/jobs">Job Status</a> |
     <a href="/job_params">Job Parameters</a> |
-    <a title="Download job template as .xslx" href="/api/job_upload_template" download>Job Submit Template</a> |
+    <a title="Download a job template as .xlsx" href="#" data-bs-toggle="modal" data-bs-target="#template-modal">Job Submit Template</a> |
     <a title="List of project names" href="{{ project_names_url }}" target="_blank">Project Names</a> |
     <a title="For more information click here" href="https://aind-data-transfer-service.readthedocs.io" target="_blank">Help</a> |
     <a href="/admin">Admin</a>
@@ -16,3 +16,18 @@
     {% endif %}
   </div>
 </nav>
+<div class="modal fade" id="template-modal" tabindex="-1" aria-labelledby="template-modal-label" aria-hidden="true">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="template-modal-label">Job Submit Template</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>Download the template for the version of your jobs.</p>
+        <a class="btn btn-primary" href="/api/job_upload_template" download>v2 template</a>
+        <a class="btn btn-primary" href="/api/v3/job_upload_template" download>v3 template</a>
+      </div>
+    </div>
+  </div>
+</div>

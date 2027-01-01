@@ -13,6 +13,7 @@ from aind_data_transfer_service_server.models.internal import (
     AirflowDagRunsRequestParameters,
     JobParamInfo,
 )
+from aind_data_transfer_service_server.models.v3 import FanOutTaskV3, TasksV3
 from aind_data_transfer_service_server.routes.jobs import get_task_logs, get_tasks_list
 from aind_data_transfer_service_server.settings import settings
 
@@ -139,7 +140,11 @@ async def job_params(request: Request) -> HTMLResponse:
             "project_names_url": settings.aind_metadata_service_project_names_url,
             "default_version": "v2",
             "modalities": JobParamInfo._MODALITIES_LIST,
-            "modality_tasks": JobParamInfo._MODALITY_TASKS,
+            "modality_tasks": {
+                "v2": JobParamInfo._MODALITY_TASKS,
+                "v3": [k for k, v in TasksV3.model_fields.items() if v.annotation is FanOutTaskV3],
+            },
+            "steps": list(TasksV3.model_fields),
         }),
     )
 
