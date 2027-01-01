@@ -1,0 +1,14 @@
+# Files the generator should not write (used via --ignore-file-override).
+# Patterns are relative to this file's directory, so they start with the output folder.
+aind-data-transfer-service-client/.github/**
+aind-data-transfer-service-client/.gitignore
+aind-data-transfer-service-client/.gitlab-ci.yml
+aind-data-transfer-service-client/.travis.yml
+aind-data-transfer-service-client/git_push.sh
+aind-data-transfer-service-client/.openapi-generator-ignore
+aind-data-transfer-service-async-client/.github/**
+aind-data-transfer-service-async-client/.gitignore
+aind-data-transfer-service-async-client/.gitlab-ci.yml
+aind-data-transfer-service-async-client/.travis.yml
+aind-data-transfer-service-async-client/git_push.sh
+aind-data-transfer-service-async-client/.openapi-generator-ignore

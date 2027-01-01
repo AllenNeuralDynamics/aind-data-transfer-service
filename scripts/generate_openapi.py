@@ -16,6 +16,15 @@ REQUIRED_SETTINGS = [
     "AIND_METADATA_SERVICE_PROJECT_NAMES_URL",
 ]
 
+# Hosts the generated clients can target; the first entry is their default host.
+SERVERS = [
+    {"url": "https://aind-data-transfer-service", "description": "Production server"},
+    {
+        "url": "https://aind-data-transfer-service-dev",
+        "description": "Development server",
+    },
+]
+
 if __name__ == "__main__":
     for name in REQUIRED_SETTINGS:
         os.environ.setdefault(name, "placeholder")
@@ -23,4 +32,4 @@ if __name__ == "__main__":
 
     output = sys.argv[1] if len(sys.argv) > 1 else "openapi.json"
     with open(output, "w") as f:
-        json.dump(app.openapi(), f, indent=2)
+        json.dump({**app.openapi(), "servers": SERVERS}, f, indent=2)

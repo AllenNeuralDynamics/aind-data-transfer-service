@@ -18,9 +18,8 @@ generate() {
     openapitools/openapi-generator-cli:v7.26.0 generate \
     -i /local/openapi.json -g python -c "/local/$config" -o "/local/$output" \
     --git-user-id AllenNeuralDynamics --git-repo-id aind-data-transfer-service \
-    --additional-properties "packageVersion=$VERSION"
-  rm -rf "$output/.github" "$output/.gitignore" "$output/.gitlab-ci.yml" \
-    "$output/.travis.yml" "$output/git_push.sh"
+    --additional-properties "packageVersion=$VERSION" \
+    --ignore-file-override /local/.openapi-generator-ignore
 }
 
 generate openapirc.json aind-data-transfer-service-client
