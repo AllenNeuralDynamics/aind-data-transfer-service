@@ -156,8 +156,11 @@ class TestJobsV3:
         events = [r.event_type for r in caplog.records if hasattr(r, "event_type")]
         assert ["stage_start", "stage_failure"] == events
 
-    async def test_validate_csv_v3(self, mock_context: dict, client: TestClient) -> None:
-        """Tests rows are validated as v3 jobs when transfer_version is v3."""
+    @pytest.mark.parametrize("form", [{}, {"transfer_version": " v3 "}])
+    async def test_validate_csv_v3(
+        self, form: dict, mock_context: dict, client: TestClient
+    ) -> None:
+        """Tests files with a data_root column, or transfer_version v3, are v3 jobs."""
         mock_context["step_presets"].return_value = {"processing": ["ephys"]}
         csv_text = "\n".join([
             "job_type,data_root,modalities,processing.ecephys.step_preset",
@@ -168,7 +171,7 @@ class TestJobsV3:
         response = client.post(
             "/api/v3/validate_csv",
             files={"file": ("jobs.csv", csv_text.encode())},
-            data={"transfer_version": " v3 "},
+            data=form,
         )
         assert 200 == response.status_code
         ValidateCsvV3Response.model_validate(response.json())
@@ -190,7 +193,7 @@ class TestJobsV3:
     async def test_validate_csv_v3_v2_rows(
         self, mock_v2_context: AsyncMock, form: dict, mock_context: dict, client: TestClient
     ) -> None:
-        """Tests rows are validated as v2 jobs when transfer_version is v2 or not set."""
+        """Tests files without a data_root column, or transfer_version v2, are v2 jobs."""
         response = client.post(
             "/api/v3/validate_csv", files={"file": ("jobs.csv", V2_CSV.encode())}, data=form
         )
