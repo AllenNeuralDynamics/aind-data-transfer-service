@@ -1,10 +1,11 @@
 """Routes that render HTML pages."""
 
 import json
+import logging
 import os
 
 from fastapi import Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 from starlette.responses import RedirectResponse
 
@@ -48,7 +49,12 @@ async def job_tasks_table(request: Request) -> HTMLResponse:
     HTMLResponse
       The rendered page.
     """
-    response_tasks = await get_tasks_list(request)
+    try:
+        response_tasks = await get_tasks_list(request)
+    except Exception:
+        message = "Unable to retrieve job tasks list from airflow"
+        logging.exception(message)
+        response_tasks = JSONResponse(status_code=500, content={"message": message, "data": {}})
     response_tasks_json = json.loads(response_tasks.body)
     data = response_tasks_json.get("data")
     return templates.TemplateResponse(
@@ -73,7 +79,12 @@ async def task_logs(request: Request) -> HTMLResponse:
     HTMLResponse
       The rendered page.
     """
-    response_tasks = await get_task_logs(request)
+    try:
+        response_tasks = await get_task_logs(request)
+    except Exception:
+        message = "Unable to retrieve task logs from airflow"
+        logging.exception(message)
+        response_tasks = JSONResponse(status_code=500, content={"message": message, "data": {}})
     response_tasks_json = json.loads(response_tasks.body)
     data = response_tasks_json.get("data")
     return templates.TemplateResponse(

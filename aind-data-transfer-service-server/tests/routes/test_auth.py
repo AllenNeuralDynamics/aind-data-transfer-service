@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+from aind_data_transfer_service_server.errors import INTERNAL_ERROR_CONTENT
 from aind_data_transfer_service_server.routes.auth import set_oauth
 
 
@@ -105,13 +106,9 @@ class TestAuth:
             side_effect=OAuthError("Error Logging In")
         )
         response = client.get("/auth")
-        expected_response = {
-            "message": "Error Logging In",
-            "data": {"error": "OAuthError('Error Logging In: ',)"},
-        }
-        assert 0 == len(caplog.messages)
         assert response.status_code == 500
-        assert response.json() == expected_response
+        assert response.json() == INTERNAL_ERROR_CONTENT
+        assert "Unexpected error in GET /auth" in caplog.text
 
     @patch("aind_data_transfer_service_server.routes.auth.OAuth")
     async def test_auth_error_userinfo(
@@ -125,10 +122,6 @@ class TestAuth:
             return_value={"invalid": {"some_user": "info"}}
         )
         response = client.get("/auth")
-        expected_response = {
-            "message": "Error Logging In",
-            "data": {"error": "ValueError('User info not found in access token.',)"},
-        }
-        assert 0 == len(caplog.messages)
         assert response.status_code == 500
-        assert response.json() == expected_response
+        assert response.json() == INTERNAL_ERROR_CONTENT
+        assert "User info not found in access token." in caplog.text

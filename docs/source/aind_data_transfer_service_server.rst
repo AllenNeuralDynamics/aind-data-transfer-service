@@ -22,6 +22,14 @@ aind\_data\_transfer\_service\_server.airflow module
    :show-inheritance:
    :undoc-members:
 
+aind\_data\_transfer\_service\_server.errors module
+----------------------------------------------------
+
+.. automodule:: aind_data_transfer_service_server.errors
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 aind\_data\_transfer\_service\_server.log\_handler module
 ---------------------------------------------------------
 

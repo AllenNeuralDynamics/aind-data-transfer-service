@@ -74,6 +74,21 @@ class TestPages:
         assert "test airflow error" in response.text
 
     @patch("httpx.AsyncClient.get")
+    async def test_tasks_table_airflow_unreachable(
+        self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """Tests the job tasks table renders an alert when Airflow can't be reached."""
+        mock_get.side_effect = Exception("secret detail")
+        response = client.get(
+            "/job_tasks_table",
+            params={"dag_id": "transform_and_upload", "dag_run_id": "dag_run_id"},
+        )
+        assert response.status_code == 200
+        assert "Unable to retrieve job tasks list from airflow" in response.text
+        assert "secret detail" not in response.text
+        assert "secret detail" in caplog.text
+
+    @patch("httpx.AsyncClient.get")
     async def test_logs_success(
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -173,3 +188,24 @@ class TestPages:
         mock_redirect_response.assert_called_once_with(url="/login")
         assert 0 == len(caplog.messages)
         assert response.status_code == 307
+
+    @patch("httpx.AsyncClient.get")
+    async def test_logs_airflow_unreachable(
+        self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """Tests the task logs page renders an alert when Airflow can't be reached."""
+        mock_get.side_effect = Exception("secret detail")
+        response = client.get(
+            "/task_logs",
+            params={
+                "dag_id": "transform_and_upload",
+                "dag_run_id": "dag_run_id",
+                "task_id": "task_id",
+                "try_number": 1,
+                "map_index": -1,
+            },
+        )
+        assert response.status_code == 200
+        assert "Unable to retrieve task logs from airflow" in response.text
+        assert "secret detail" not in response.text
+        assert "secret detail" in caplog.text

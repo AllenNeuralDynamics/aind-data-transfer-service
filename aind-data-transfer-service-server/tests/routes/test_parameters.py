@@ -7,6 +7,7 @@ import pytest
 from botocore.exceptions import ClientError
 from fastapi.testclient import TestClient
 
+from aind_data_transfer_service_server.errors import INTERNAL_ERROR_CONTENT
 from aind_data_transfer_service_server.models.api import (
     ErrorResponse,
     ParameterListResponse,
@@ -128,8 +129,8 @@ class TestParameters:
             response_content = response.json()
             ErrorResponse.model_validate(response.json())
             assert response.status_code == 500
-            assert response_content["message"] == f"Error retrieving parameter {param_name}"
-        assert 1, len(caplog.messages)
+            assert response_content == INTERNAL_ERROR_CONTENT
+        assert "Parameter not found" in caplog.text
 
     @patch("boto3.client")
     @patch("fastapi.Request.session")
@@ -280,7 +281,7 @@ class TestParameters:
                 json=mock_param_value,
             )
             assert response.status_code == 500
-            assert response.json()["message"] == f"Error setting parameter {param_name}"
+            assert response.json() == INTERNAL_ERROR_CONTENT
         assert (
             "An error occurred"
             " (ParameterMaxVersionLimitExceeded) when calling the"
