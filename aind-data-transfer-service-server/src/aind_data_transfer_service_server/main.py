@@ -106,6 +106,11 @@ def custom_openapi() -> dict:
         for name, definition in model_schema.pop("$defs", {}).items():
             components.setdefault(name, definition)
         components[model.__name__] = model_schema
+    # Generated clients read a per-modality dict as an empty Task, so v2 tasks are
+    # described as plain objects and sent as written. The server still validates them.
+    components["UploadJobConfigsV2"]["properties"]["tasks"]["additionalProperties"] = {
+        "type": "object"
+    }
     app.openapi_schema = schema
     return schema
 

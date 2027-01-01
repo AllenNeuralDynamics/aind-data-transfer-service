@@ -71,3 +71,10 @@ def test_openapi_schema_cached(client: TestClient) -> None:
 def test_openapi_license(client: TestClient) -> None:
     """Tests the license is in the schema, for the generated client metadata."""
     assert client.app.openapi()["info"]["license"] == {"name": "MIT", "identifier": "MIT"}
+
+
+def test_v2_tasks_are_plain_objects(client: TestClient) -> None:
+    """Tests v2 task values are plain objects, so clients send them as written."""
+    schema = client.get("/openapi.json").json()
+    tasks = schema["components"]["schemas"]["UploadJobConfigsV2"]["properties"]["tasks"]
+    assert {"type": "object"} == tasks["additionalProperties"]
