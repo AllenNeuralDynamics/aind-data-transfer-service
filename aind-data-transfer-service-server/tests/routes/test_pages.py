@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
-from requests import Response
+from httpx import Request, Response
 
 
 @pytest.mark.asyncio
@@ -36,9 +36,11 @@ class TestPages:
         list_task_instances_response: dict,
     ) -> None:
         """Tests that job tasks table renders as expected."""
-        mock_response = Response()
-        mock_response.status_code = 200
-        mock_response._content = json.dumps(list_task_instances_response).encode("utf-8")
+        mock_response = Response(
+            200,
+            content=json.dumps(list_task_instances_response).encode("utf-8"),
+            request=Request("GET", "http://test"),
+        )
         mock_get.return_value = mock_response
 
         response = client.get(
@@ -55,9 +57,11 @@ class TestPages:
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
         """Tests that job status table renders error message from airflow."""
-        mock_response = Response()
-        mock_response.status_code = 500
-        mock_response._content = json.dumps({"message": "test airflow error"}).encode("utf-8")
+        mock_response = Response(
+            500,
+            content=json.dumps({"message": "test airflow error"}).encode("utf-8"),
+            request=Request("GET", "http://test"),
+        )
         mock_get.return_value = mock_response
         response = client.get(
             "/job_tasks_table",
@@ -93,9 +97,9 @@ class TestPages:
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
         """Tests that task logs page renders as expected."""
-        mock_response = Response()
-        mock_response.status_code = 200
-        mock_response._content = b"mock log content"
+        mock_response = Response(
+            200, content=b"mock log content", request=Request("GET", "http://test")
+        )
         mock_get.return_value = mock_response
         response = client.get(
             "/task_logs",
@@ -116,9 +120,11 @@ class TestPages:
         self, mock_get: MagicMock, client: TestClient, caplog: pytest.LogCaptureFixture
     ) -> None:
         """Tests that task logs page renders error message from airflow."""
-        mock_response = Response()
-        mock_response.status_code = 500
-        mock_response._content = json.dumps({"message": "test airflow error"}).encode("utf-8")
+        mock_response = Response(
+            500,
+            content=json.dumps({"message": "test airflow error"}).encode("utf-8"),
+            request=Request("GET", "http://test"),
+        )
         mock_get.return_value = mock_response
         response = client.get(
             "/task_logs",

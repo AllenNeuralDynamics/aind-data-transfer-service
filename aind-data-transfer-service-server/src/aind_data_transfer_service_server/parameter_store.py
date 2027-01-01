@@ -4,26 +4,28 @@ import asyncio
 import json
 import logging
 import re
-from typing import List, Optional
+from typing import TYPE_CHECKING, List
 
 import boto3
 from fastapi_cache.decorator import cache
-from mypy_boto3_ssm.type_defs import PutParameterResultTypeDef
 
 from aind_data_transfer_service_server.models.internal import (
     JobParamInfo,
 )
 from aind_data_transfer_service_server.settings import settings
 
+if TYPE_CHECKING:
+    from mypy_boto3_ssm.type_defs import PutParameterResultTypeDef
+
 
 @cache(300)
-async def get_job_types(version: Optional[str] = None) -> List[str]:
+async def get_job_types(version: str) -> List[str]:
     """
     Get a list of job_types.
 
     Parameters
     ----------
-    version : Optional[str]
+    version : str
 
     Returns
     -------
@@ -34,13 +36,13 @@ async def get_job_types(version: Optional[str] = None) -> List[str]:
     return job_types
 
 
-def get_parameter_infos(version: Optional[str] = None) -> List[JobParamInfo]:
+def get_parameter_infos(version: str) -> List[JobParamInfo]:
     """
     Get a list of job_type parameters.
 
     Parameters
     ----------
-    version : Optional[str]
+    version : str
 
     Returns
     -------
@@ -95,7 +97,7 @@ def get_parameter_value(param_name: str) -> dict:
     return param_value
 
 
-def put_parameter_value(param_name: str, param_value: dict) -> PutParameterResultTypeDef:
+def put_parameter_value(param_name: str, param_value: dict) -> "PutParameterResultTypeDef":
     """
     Set a parameter value in AWS param store based on parameter name.
 

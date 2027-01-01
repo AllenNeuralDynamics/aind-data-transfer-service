@@ -22,23 +22,17 @@ dependencies = [
     "pydantic>=2.0",
     "pydantic-settings>=2.0",
     "python-json-logger",
-    "PyYAML"
-]
-
-[project.optional-dependencies]
-server = [
-    "aind-data-schema==2.9.2",
+    "PyYAML",
     "boto3",
-    "boto3-stubs[ssm]",
     "fastapi>=0.115.13",
     "fastapi-cache2[redis]>=0.2.2",
     "httpx",
+    "httpx2; python_version >= '3.11'",
+    "itsdangerous",
     "jinja2",
-    "starlette>=0.40.0,<0.47.0",
-    "starlette_wtf",
+    "python-multipart",
+    "starlette>=0.40.0",
     "uvicorn[standard]",
-    "wtforms",
-    "requests",
     "openpyxl",
     "authlib",
     "aind-settings-utils>=0.1.1"
@@ -46,7 +40,7 @@ server = [
 
 [dependency-groups]
 dev = [
-    "aind-data-transfer-service-server[server]",
+    "boto3-stubs[ssm]",
     "ruff>=0.15.20,<1.0.0",
     "pytest-cov>=7.1.0,<8.0.0",
     "interrogate>=1.7.0,<2.0.0",
@@ -88,6 +82,7 @@ exclude_lines = [
     "if __name__ == .__main__.:",
     "^from .* import .*",
     "^import .*",
+    "if TYPE_CHECKING:",
     "pragma: no cover"
 ]
 fail_under = 100

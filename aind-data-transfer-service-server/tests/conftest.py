@@ -152,7 +152,8 @@ def client() -> Generator[TestClient, Any, None]:
     from aind_data_transfer_service_server.main import app
 
     # Suppress httpx logging during tests to avoid polluting caplog
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    for logger in ("httpx", "httpx2"):
+        logging.getLogger(logger).setLevel(logging.WARNING)
 
     with TestClient(app) as c:
         yield c
